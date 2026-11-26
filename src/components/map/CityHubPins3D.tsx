@@ -21,6 +21,7 @@ export const CityHubPins3D: React.FC<CityHubPins3DProps> = ({
   const projectedHubs = useMemo(
     () =>
       hubs
+        .filter((hub) => hub.kind !== 'taxi_tlc')
         .map((hub) => {
           const p = projectLonLat(hub.lon, hub.lat);
           return p ? { hub, wx: p[0], wz: p[1] } : null;
@@ -35,8 +36,7 @@ export const CityHubPins3D: React.FC<CityHubPins3DProps> = ({
         const y = (stateHeights[hub.state] ?? 0.16) + 0.06;
         const isSelected = selectedHubId === hub.id;
         const isHovered = hoveredId === hub.id;
-        const color =
-          hub.kind === 'taxi_tlc' ? MODE_ACCENTS.chauffeur : MODE_ACCENTS.autopilot;
+        const color = MODE_ACCENTS.autopilot;
         const scale = isSelected ? 1.45 : isHovered ? 1.25 : 1;
 
         return (

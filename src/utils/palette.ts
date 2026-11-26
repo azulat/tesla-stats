@@ -5,14 +5,12 @@ import type { TransportMode } from '../types/safety';
  * Paleta editorial arquitectónica (solo modo claro, SIN rojo/azul electoral):
  *  - Autopilotados: Esmeralda / Teal
  *  - Auto manual:   Ámbar / Ocre cálido
- *  - Con chofer:    Violeta editorial
  *  - Fatalidades:   Magenta profundo
  *  - Landmarks:     Blanco yeso mate
  */
 export const MODE_ACCENTS: Record<TransportMode, string> = {
   autopilot: '#0F766E',
   manual: '#B45309',
-  chauffeur: '#6D28D9',
 };
 
 export const FATALITY_COLOR = '#BE185D';
@@ -21,7 +19,6 @@ export const LANDMARK_WHITE = '#FFFFFF';
 const STATE_RAMPS: Record<TransportMode, [string, string, string]> = {
   autopilot: ['#F3F6F5', '#99F6E4', '#0F766E'],
   manual: ['#FAF7F2', '#FDE68A', '#B45309'],
-  chauffeur: ['#F7F5FB', '#DDD6FE', '#6D28D9'],
 };
 
 const _c0 = new THREE.Color();

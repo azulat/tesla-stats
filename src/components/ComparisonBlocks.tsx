@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type {
   MetricKey,
   SafetyDataset,
@@ -7,6 +7,51 @@ import type {
 } from '../types/safety';
 import { formatNumber, formatPerMillionKmValue } from '../utils/formatters';
 import { CarModel3D } from './cars/CarModel3D';
+
+const STAGE_COLLAPSE_MS = 340;
+
+interface CollapsibleCarStageProps {
+  type: TransportMode;
+  isActive: boolean;
+}
+
+const CollapsibleCarStage: React.FC<CollapsibleCarStageProps> = ({ type, isActive }) => {
+  const [shouldRender, setShouldRender] = useState(isActive);
+  const [isOpen, setIsOpen] = useState(isActive);
+
+  useEffect(() => {
+    if (isActive) {
+      setShouldRender(true);
+      let raf2 = 0;
+      const raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(() => {
+          setIsOpen(true);
+        });
+      });
+      return () => {
+        cancelAnimationFrame(raf1);
+        cancelAnimationFrame(raf2);
+      };
+    }
+
+    setIsOpen(false);
+    const timer = window.setTimeout(() => {
+      setShouldRender(false);
+    }, STAGE_COLLAPSE_MS);
+    return () => window.clearTimeout(timer);
+  }, [isActive]);
+
+  return (
+    <div
+      className={`car-stage-collapse ${isOpen ? 'is-open' : ''}`}
+      aria-hidden={!isActive}
+    >
+      <div className="car-stage-collapse-inner">
+        {shouldRender && <CarModel3D type={type} isExiting={!isActive} />}
+      </div>
+    </div>
+  );
+};
 
 interface ComparisonBlocksProps {
   dataset: SafetyDataset;
@@ -43,11 +88,8 @@ export const ComparisonBlocks: React.FC<ComparisonBlocksProps> = ({
   const autoCrashRate = nb.autopilot.crashesPer100MKm;
   const autoFatalRate = nb.autopilot.fatalitiesPer100MKm;
 
-  const chauffeurCrashRate = nb.chauffeur.crashesPer100MKm;
-  const chauffeurFatalRate = nb.chauffeur.fatalitiesPer100MKm;
-
-  const maxCrash = Math.max(autoCrashRate, manualCrashRate, chauffeurCrashRate, 0.01);
-  const maxFatal = Math.max(autoFatalRate, manualFatalRate, chauffeurFatalRate, 0.001);
+  const maxCrash = Math.max(autoCrashRate, manualCrashRate, 0.01);
+  const maxFatal = Math.max(autoFatalRate, manualFatalRate, 0.001);
 
   const manualTotalCrashes = selectedState
     ? Math.round((selectedState.manualVmtMillionsKm / 100) * selectedState.manualEstCrashesPer100MKm)
@@ -95,16 +137,6 @@ export const ComparisonBlocks: React.FC<ComparisonBlocksProps> = ({
       totalFatalitiesText: formatNumber(manualTotalFatalities),
       colorVar: 'var(--manual)',
     },
-    {
-      key: 'chauffeur',
-      label: 'Con chofer',
-      scope: selectedState?.code === 'NY' ? 'Nueva York' : 'Uber · Taxis',
-      crashRate: chauffeurCrashRate,
-      fatalRate: chauffeurFatalRate,
-      totalCrashesText: 'Sin total público',
-      totalFatalitiesText: '~253',
-      colorVar: 'var(--chauffeur)',
-    },
   ];
 
   return (
@@ -125,7 +157,7 @@ export const ComparisonBlocks: React.FC<ComparisonBlocksProps> = ({
               <span className="car-card-scope">{card.scope}</span>
             </div>
 
-            {isActive && <CarModel3D type={card.key} />}
+            <CollapsibleCarStage type={card.key} isActive={isActive} />
 
             {/* Barra única según la métrica seleccionada (accidentes o fatalidades) */}
             <div className="dual-bars">
@@ -163,23 +195,28 @@ export const ComparisonBlocks: React.FC<ComparisonBlocksProps> = ({
             </div>
 
             {/* Total visible en la card seleccionada según la métrica activa */}
-            {isActive && (
-              <div className="card-totals">
-                {metric === 'crashes' ? (
-                  <div className="card-total-box">
-                    <span>Accidentes totales</span>
-                    <strong className="mono">{card.totalCrashesText}</strong>
-                  </div>
-                ) : (
-                  <div className="card-total-box">
-                    <span>Fatalidades totales</span>
-                    <strong className="mono" style={{ color: 'var(--fatality)' }}>
-                      {card.totalFatalitiesText}
-                    </strong>
-                  </div>
-                )}
+            <div
+              className={`card-totals-collapse ${isActive ? 'is-open' : ''}`}
+              aria-hidden={!isActive}
+            >
+              <div className="card-totals-collapse-inner">
+                <div className="card-totals">
+                  {metric === 'crashes' ? (
+                    <div className="card-total-box">
+                      <span>Accidentes totales</span>
+                      <strong className="mono">{card.totalCrashesText}</strong>
+                    </div>
+                  ) : (
+                    <div className="card-total-box">
+                      <span>Fatalidades totales</span>
+                      <strong className="mono" style={{ color: 'var(--fatality)' }}>
+                        {card.totalFatalitiesText}
+                      </strong>
+                    </div>
+                  )}
+                </div>
               </div>
-            )}
+            </div>
           </article>
         );
       })}

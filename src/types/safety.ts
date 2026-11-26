@@ -1,5 +1,5 @@
 export type MetricKey = 'crashes' | 'fatalities';
-export type TransportMode = 'autopilot' | 'manual' | 'chauffeur';
+export type TransportMode = 'autopilot' | 'manual';
 
 export interface StateMetrics {
   code: string;

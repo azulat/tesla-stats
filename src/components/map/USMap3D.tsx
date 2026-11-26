@@ -42,6 +42,7 @@ interface USMap3DProps {
   onSelectState: (code: string | null) => void;
   onSelectHub: (hub: CityHub) => void;
   onTooltipChange: (info: HoveredTooltipInfo | null) => void;
+  onSelectedTooltipChange: (info: HoveredTooltipInfo | null) => void;
 }
 
 interface BuiltStateGeo {
@@ -149,12 +150,7 @@ function computeStateIntensity(
       ? 0.25 + 0.75 * (st.sgoFatalities / Math.max(1, maxSgoFatalities))
       : 0.04;
   }
-  if (mode === 'manual') {
-    return Math.max(0.05, Math.min(1, (st.manualDeathsPer100MKm - 0.35) / 0.85));
-  }
-  if (st.code === 'NY') return 0.96;
-  if (['CA', 'TX', 'FL', 'IL', 'GA', 'NJ', 'MA'].includes(st.code)) return 0.42;
-  return 0.16;
+  return Math.max(0.05, Math.min(1, (st.manualDeathsPer100MKm - 0.35) / 0.85));
 }
 
 interface StateMeshProps {
@@ -254,6 +250,7 @@ interface CameraAndPickerProps {
   onHoverCodeChange: (code: string | null) => void;
   onSelectState: (code: string | null) => void;
   onTooltipChange: (info: HoveredTooltipInfo | null) => void;
+  onSelectedTooltipChange: (info: HoveredTooltipInfo | null) => void;
 }
 
 const NATIONAL_TARGET: [number, number, number] = [1.15, 0, 0.25];
@@ -274,6 +271,7 @@ const CameraAndPicker: React.FC<CameraAndPickerProps> = ({
   onHoverCodeChange,
   onSelectState,
   onTooltipChange,
+  onSelectedTooltipChange,
 }) => {
   const { size, gl } = useThree();
   const camRef = useRef<THREE.PerspectiveCamera>(null);
@@ -306,6 +304,11 @@ const CameraAndPicker: React.FC<CameraAndPickerProps> = ({
 
   const currentHoveredRef = useRef<string | null>(null);
   const lastTooltipRef = useRef<{ code: string | null; x: number; y: number }>({
+    code: null,
+    x: -999,
+    y: -999,
+  });
+  const lastSelectedTooltipRef = useRef<{ code: string | null; x: number; y: number }>({
     code: null,
     x: -999,
     y: -999,
@@ -499,6 +502,36 @@ const CameraAndPicker: React.FC<CameraAndPickerProps> = ({
         lastTooltipRef.current = { code: null, x: -999, y: -999 };
         onTooltipChange(null);
       }
+
+      // Project centroid of the currently focused/selected state for its persistent tooltip
+      const activeCode = selectedStateRef.current;
+      if (activeCode && centroidMap[activeCode]) {
+        const [cx, cz] = centroidMap[activeCode];
+        const h = stateHeights[activeCode] ?? 0.16;
+        projVec.set(cx, h + 0.14, cz);
+        projVec.project(camRef.current);
+        if (projVec.z <= 1) {
+          const sx = Math.round((projVec.x * 0.5 + 0.5) * size.width);
+          const sy = Math.round((-projVec.y * 0.5 + 0.5) * size.height);
+          const prevSel = lastSelectedTooltipRef.current;
+          if (
+            prevSel.code !== activeCode ||
+            Math.abs(prevSel.x - sx) > 1 ||
+            Math.abs(prevSel.y - sy) > 1
+          ) {
+            lastSelectedTooltipRef.current = { code: activeCode, x: sx, y: sy };
+            onSelectedTooltipChange({
+              name: dataset.states[activeCode]?.name ?? activeCode,
+              code: activeCode,
+              x: sx,
+              y: sy,
+            });
+          }
+        }
+      } else if (lastSelectedTooltipRef.current.code !== null) {
+        lastSelectedTooltipRef.current = { code: null, x: -999, y: -999 };
+        onSelectedTooltipChange(null);
+      }
     }
 
     if (keyLightRef.current) {
@@ -565,6 +598,7 @@ export const USMap3D: React.FC<USMap3DProps> = ({
   onSelectState,
   onSelectHub,
   onTooltipChange,
+  onSelectedTooltipChange,
 }) => {
   const [hoveredCode, setHoveredCode] = useState<string | null>(null);
   const stateMeshesRef = useRef<Record<string, THREE.Mesh>>({});
@@ -664,6 +698,7 @@ export const USMap3D: React.FC<USMap3DProps> = ({
           onHoverCodeChange={setHoveredCode}
           onSelectState={onSelectState}
           onTooltipChange={onTooltipChange}
+          onSelectedTooltipChange={onSelectedTooltipChange}
         />
 
         <group>

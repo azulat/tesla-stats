@@ -11,7 +11,7 @@ import { MapOverlayHUD } from './components/map/MapOverlayHUD';
 import { ComparisonBlocks } from './components/ComparisonBlocks';
 
 const dataset = rawData as unknown as SafetyDataset;
-const MODE_ORDER: TransportMode[] = ['autopilot', 'manual', 'chauffeur'];
+const MODE_ORDER: TransportMode[] = ['autopilot', 'manual'];
 
 export const App: React.FC = () => {
   const [metric, setMetric] = useState<MetricKey>('crashes');
@@ -19,6 +19,7 @@ export const App: React.FC = () => {
   const [selectedStateCode, setSelectedStateCode] = useState<string | null>(null);
   const [selectedHub, setSelectedHub] = useState<CityHub | null>(null);
   const [tooltip, setTooltip] = useState<HoveredTooltipInfo | null>(null);
+  const [selectedTooltip, setSelectedTooltip] = useState<HoveredTooltipInfo | null>(null);
   const [showRoutes, setShowRoutes] = useState(true);
   const [showPoints, setShowPoints] = useState(true);
 
@@ -29,14 +30,6 @@ export const App: React.FC = () => {
       ),
     []
   );
-
-  const stateIndexMap = useMemo(() => {
-    const map: Record<string, number> = {};
-    orderedStates.forEach((st, i) => {
-      map[st.code] = i + 1; // 1-based (#1..#51)
-    });
-    return map;
-  }, [orderedStates]);
 
   const clearSelection = useCallback(() => {
     setSelectedStateCode(null);
@@ -89,7 +82,6 @@ export const App: React.FC = () => {
   }, [clearSelection, stepState]);
 
   const selectedState = selectedStateCode ? dataset.states[selectedStateCode] ?? null : null;
-  const selectedStateNumber = selectedStateCode ? stateIndexMap[selectedStateCode] ?? null : null;
 
   const handleSelectState = (code: string | null) => {
     setSelectedHub(null);
@@ -99,7 +91,7 @@ export const App: React.FC = () => {
   const handleSelectHub = (hub: CityHub) => {
     setSelectedHub(hub);
     setSelectedStateCode(hub.state);
-    setMode(hub.kind === 'taxi_tlc' ? 'chauffeur' : 'autopilot');
+    setMode('autopilot');
   };
 
   return (
@@ -115,6 +107,7 @@ export const App: React.FC = () => {
         onSelectState={handleSelectState}
         onSelectHub={handleSelectHub}
         onTooltipChange={setTooltip}
+        onSelectedTooltipChange={setSelectedTooltip}
       />
 
       <MapOverlayHUD
@@ -122,10 +115,9 @@ export const App: React.FC = () => {
         metric={metric}
         mode={mode}
         selectedState={selectedState}
-        selectedStateNumber={selectedStateNumber}
-        totalStates={orderedStates.length}
         selectedHub={selectedHub}
         tooltip={tooltip}
+        selectedTooltip={selectedTooltip}
         showRoutes={showRoutes}
         showPoints={showPoints}
         onChangeMetric={setMetric}

@@ -12,7 +12,6 @@
   /* Paleta editorial SIN rojo/azul electoral */
   --autopilot: #0f766e;
   --manual: #b45309;
-  --chauffeur: #6d28d9;
   --fatality: #be185d;
 
   --shadow-sm: 0 2px 10px rgba(17, 24, 39, 0.06);
@@ -60,7 +59,6 @@ body,
 }
 .dot-autopilot { background: var(--autopilot); }
 .dot-manual { background: var(--manual); }
-.dot-chauffeur { background: var(--chauffeur); }
 .dot-fatality { background: var(--fatality); }
 
 /* Floating Top-Left Minimal Controls */
@@ -199,17 +197,6 @@ body,
   min-width: 0;
 }
 
-.state-order-badge {
-  font-size: 0.72rem;
-  font-weight: 800;
-  padding: 2px 7px;
-  border-radius: 7px;
-  background: var(--surface-subtle);
-  color: var(--ink-secondary);
-  border: 1px solid var(--border);
-  flex-shrink: 0;
-}
-
 .state-header-actions {
   display: inline-flex;
   align-items: center;
@@ -272,7 +259,6 @@ body,
 
 .state-mode-pill.mode-autopilot { color: var(--autopilot); }
 .state-mode-pill.mode-manual { color: var(--manual); }
-.state-mode-pill.mode-chauffeur { color: var(--chauffeur); }
 
 .state-stat-list {
   display: flex;
@@ -304,13 +290,6 @@ body,
   text-align: right;
 }
 
-.state-sub-note {
-  margin: 0;
-  font-size: 0.76rem;
-  color: var(--ink-muted);
-  line-height: 1.4;
-}
-
 /* Floating Right Column: 3 Compact Car Cards */
 .right-cards-stack {
   position: fixed;
@@ -334,7 +313,6 @@ body,
   cursor: pointer;
   display: flex;
   flex-direction: column;
-  gap: 8px;
   transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
@@ -350,7 +328,6 @@ body,
 
 .car-card.mode-autopilot.is-active { border-color: var(--autopilot); border-width: 1.5px; }
 .car-card.mode-manual.is-active { border-color: var(--manual); border-width: 1.5px; }
-.car-card.mode-chauffeur.is-active { border-color: var(--chauffeur); border-width: 1.5px; }
 
 .car-card-top {
   display: flex;
@@ -371,12 +348,37 @@ body,
 
 .car-card-name.mode-autopilot { color: var(--autopilot); }
 .car-card-name.mode-manual { color: var(--manual); }
-.car-card-name.mode-chauffeur { color: var(--chauffeur); }
 
 .car-card-scope {
   font-size: 0.7rem;
   color: var(--ink-muted);
   font-weight: 600;
+}
+
+.car-stage-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  margin-top: 0;
+  transform: translateY(-4px) scale(0.97);
+  transform-origin: top center;
+  transition:
+    grid-template-rows 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.26s ease,
+    margin-top 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.car-stage-collapse.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  margin-top: 8px;
+  transform: translateY(0) scale(1);
+}
+
+.car-stage-collapse-inner {
+  overflow: hidden;
+  min-height: 0;
 }
 
 .car-stage-compact {
@@ -424,13 +426,13 @@ body,
 
 .bar-fill.mode-autopilot { background: var(--autopilot); }
 .bar-fill.mode-manual { background: var(--manual); }
-.bar-fill.mode-chauffeur { background: var(--chauffeur); }
 .bar-fill.mode-fatality { background: var(--fatality); }
 
 .dual-bars {
   display: flex;
   flex-direction: column;
   gap: 7px;
+  margin-top: 8px;
 }
 
 .dual-bar-item {
@@ -461,6 +463,28 @@ body,
 .dual-bar-val {
   font-size: 0.88rem;
   font-weight: 800;
+}
+
+.card-totals-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  margin-top: 0;
+  transition:
+    grid-template-rows 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.22s ease,
+    margin-top 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.card-totals-collapse.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  margin-top: 8px;
+}
+
+.card-totals-collapse-inner {
+  overflow: hidden;
+  min-height: 0;
 }
 
 .card-totals {
@@ -539,6 +563,32 @@ body,
   border-top: 6px solid rgba(17, 24, 39, 0.93);
 }
 
+.state-center-tooltip.is-selected {
+  z-index: 39;
+  box-shadow: 0 10px 24px rgba(17, 24, 39, 0.24);
+}
+
+.state-center-tooltip.is-selected.mode-autopilot {
+  background: var(--autopilot);
+}
+
+.state-center-tooltip.is-selected.mode-autopilot::after {
+  border-top-color: var(--autopilot);
+}
+
+.state-center-tooltip.is-selected.mode-manual {
+  background: var(--manual);
+}
+
+.state-center-tooltip.is-selected.mode-manual::after {
+  border-top-color: var(--manual);
+}
+
+.state-center-tooltip.is-selected .state-tooltip-code {
+  background: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
 .state-tooltip-code {
   font-size: 0.7rem;
   font-weight: 700;
@@ -568,5 +618,12 @@ body,
   .left-detail-stack {
     width: calc(100vw - 24px);
     left: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .car-stage-collapse,
+  .card-totals-collapse {
+    transition: none;
   }
 }

@@ -15,10 +15,9 @@ interface MapOverlayHUDProps {
   metric: MetricKey;
   mode: TransportMode;
   selectedState: StateMetrics | null;
-  selectedStateNumber: number | null;
-  totalStates: number;
   selectedHub: CityHub | null;
   tooltip: HoveredTooltipInfo | null;
+  selectedTooltip: HoveredTooltipInfo | null;
   showRoutes: boolean;
   showPoints: boolean;
   onChangeMetric: (m: MetricKey) => void;
@@ -32,21 +31,16 @@ interface MapOverlayHUDProps {
 const MODE_LABELS: Record<TransportMode, string> = {
   autopilot: 'Autopilotados',
   manual: 'Auto manual',
-  chauffeur: 'Con chofer',
 };
-
-// VMT nacional 5 años equivalente a ~253 fatalidades a 0,541 / 100M km (Uber EE.UU.)
-const US_CHAUFFEUR_5Y_VMT_MKM = 46765;
 
 export const MapOverlayHUD: React.FC<MapOverlayHUDProps> = ({
   dataset,
   metric,
   mode,
   selectedState,
-  selectedStateNumber,
-  totalStates,
   selectedHub,
   tooltip,
+  selectedTooltip,
   showRoutes,
   showPoints,
   onChangeMetric,
@@ -56,17 +50,9 @@ export const MapOverlayHUD: React.FC<MapOverlayHUDProps> = ({
   onNextState,
   onClearSelection,
 }) => {
-  const totalUsVmtKm = useMemo(
-    () =>
-      Object.values(dataset.states).reduce((acc, st) => acc + st.manualVmtMillionsKm, 0),
-    [dataset.states]
-  );
-
   const stateCardData = useMemo(() => {
     if (!selectedState) return null;
     const nb = dataset.nationalBenchmarks;
-    const stateVmtShare =
-      totalUsVmtKm > 0 ? selectedState.manualVmtMillionsKm / totalUsVmtKm : 0;
 
     if (mode === 'autopilot') {
       const autopilotEstVmtKm =
@@ -113,64 +99,15 @@ export const MapOverlayHUD: React.FC<MapOverlayHUDProps> = ({
                 : 'Sin registros',
           },
         ],
-        note: selectedHub
-          ? selectedHub.detail
-          : `Reportes NHTSA SGO en ${selectedState.name}: ${formatNumber(selectedState.sgoInjuries)} con heridos y ${formatNumber(selectedState.sgoFatalities)} con fatalidades.`,
       };
     }
 
-    if (mode === 'manual') {
-      const estCrashes = Math.round(
-        (selectedState.manualVmtMillionsKm / 100) * selectedState.manualEstCrashesPer100MKm
-      );
-      const estInjuries = Math.round(
-        (selectedState.manualVmtMillionsKm / 100) * selectedState.manualEstInjuriesPer100MKm
-      );
-
-      return {
-        rows: [
-          {
-            label: `Tasa (${metric === 'crashes' ? 'accidentes' : 'fatalidades'})`,
-            value: formatPerMillionKm(
-              metric === 'crashes'
-                ? selectedState.manualEstCrashesPer100MKm
-                : selectedState.manualDeathsPer100MKm,
-              metric
-            ),
-            color: metric === 'fatalities' ? 'var(--fatality)' : 'var(--manual)',
-            dotClass: 'dot-manual',
-          },
-          {
-            label: 'Accidentes estimados',
-            value: `~${formatNumber(estCrashes)}`,
-          },
-          {
-            label: 'Lesionados estimados',
-            value: `~${formatNumber(estInjuries)}`,
-          },
-          {
-            label: 'Fallecidos (auto manual)',
-            value: formatNumber(selectedState.manualDeaths),
-            color: 'var(--fatality)',
-          },
-          {
-            label: 'Tasa poblacional',
-            value: `${formatNumber(selectedState.manualDeathsPer100kPop, 1)} / 100k hab.`,
-          },
-          {
-            label: 'Tránsito total',
-            value: `${formatNumber(selectedState.manualVmtMillionsKm, 0)} M km`,
-          },
-        ],
-        note: `Incluye todo el tránsito automotor de ${selectedState.name} (población: ${formatNumber(selectedState.manualPopulation)} hab.).`,
-      };
-    }
-
-    // mode === 'chauffeur'
-    const chauffeurVmtKm = stateVmtShare * US_CHAUFFEUR_5Y_VMT_MKM;
-    const estCrashes = Math.round((chauffeurVmtKm / 100) * nb.chauffeur.crashesPer100MKm);
-    const estInjuries = Math.round((chauffeurVmtKm / 100) * nb.chauffeur.injuriesPer100MKm);
-    const estFatalities = (chauffeurVmtKm / 100) * nb.chauffeur.fatalitiesPer100MKm;
+    const estCrashes = Math.round(
+      (selectedState.manualVmtMillionsKm / 100) * selectedState.manualEstCrashesPer100MKm
+    );
+    const estInjuries = Math.round(
+      (selectedState.manualVmtMillionsKm / 100) * selectedState.manualEstInjuriesPer100MKm
+    );
 
     return {
       rows: [
@@ -178,46 +115,37 @@ export const MapOverlayHUD: React.FC<MapOverlayHUDProps> = ({
           label: `Tasa (${metric === 'crashes' ? 'accidentes' : 'fatalidades'})`,
           value: formatPerMillionKm(
             metric === 'crashes'
-              ? nb.chauffeur.crashesPer100MKm
-              : nb.chauffeur.fatalitiesPer100MKm,
+              ? selectedState.manualEstCrashesPer100MKm
+              : selectedState.manualDeathsPer100MKm,
             metric
           ),
-          color: metric === 'fatalities' ? 'var(--fatality)' : 'var(--chauffeur)',
-          dotClass: 'dot-chauffeur',
+          color: metric === 'fatalities' ? 'var(--fatality)' : 'var(--manual)',
+          dotClass: 'dot-manual',
         },
         {
           label: 'Accidentes estimados',
           value: `~${formatNumber(estCrashes)}`,
         },
         {
-          label: selectedState.hasLocalChauffeurData
-            ? 'Heridos NYC TLC'
-            : 'Lesionados estimados',
-          value: selectedState.hasLocalChauffeurData
-            ? '1,47–1,94 / M km'
-            : `~${formatNumber(estInjuries)}`,
+          label: 'Lesionados estimados',
+          value: `~${formatNumber(estInjuries)}`,
         },
         {
-          label: 'Fallecidos (con chofer)',
-          value: estFatalities < 1 ? '< 1' : `~${formatNumber(Math.round(estFatalities))}`,
+          label: 'Fallecidos (auto manual)',
+          value: formatNumber(selectedState.manualDeaths),
           color: 'var(--fatality)',
         },
         {
-          label: 'Cobertura',
-          value: selectedState.hasLocalChauffeurData
-            ? 'NYC TLC + Uber EE.UU.'
-            : 'Referencia Uber EE.UU.',
+          label: 'Tasa poblacional',
+          value: `${formatNumber(selectedState.manualDeathsPer100kPop, 1)} / 100k hab.`,
         },
         {
           label: 'Tránsito total',
-          value: `~${formatNumber(chauffeurVmtKm, 0)} M km`,
+          value: `${formatNumber(selectedState.manualVmtMillionsKm, 0)} M km`,
         },
       ],
-      note: selectedState.hasLocalChauffeurData
-        ? 'En Nueva York taxis y apps (NYC TLC) registran entre 1,47 y 1,94 incidentes con heridos por millón de km en tráfico urbano denso.'
-        : 'Estimación proporcional al tránsito de Uber en EE.UU. (0,0054 fatalidades / M km).',
     };
-  }, [dataset, metric, mode, selectedHub, selectedState, totalUsVmtKm]);
+  }, [dataset, metric, mode, selectedHub, selectedState]);
   return (
     <>
       <div className="floating-controls">
@@ -265,11 +193,6 @@ export const MapOverlayHUD: React.FC<MapOverlayHUDProps> = ({
           <section className="state-detail-card" aria-label={`Estadísticas de ${selectedState.name}`}>
             <div className="state-detail-header">
               <div className="state-title-wrap">
-                {selectedStateNumber !== null && (
-                  <span className="state-order-badge mono">
-                    #{selectedStateNumber}/{totalStates}
-                  </span>
-                )}
                 <h2 className="state-detail-title">
                   {selectedHub ? `${selectedHub.name}, ${selectedState.name}` : selectedState.name}
                 </h2>
@@ -326,13 +249,24 @@ export const MapOverlayHUD: React.FC<MapOverlayHUDProps> = ({
                 </div>
               ))}
             </div>
-
-            <p className="state-sub-note">{stateCardData.note}</p>
           </section>
         )}
       </div>
 
-      {tooltip && (
+      {selectedTooltip && (
+        <div
+          className={`state-center-tooltip is-selected mode-${mode}`}
+          style={{
+            left: selectedTooltip.x,
+            top: selectedTooltip.y,
+          }}
+        >
+          <span>{selectedTooltip.name}</span>
+          <span className="state-tooltip-code mono">{selectedTooltip.code}</span>
+        </div>
+      )}
+
+      {tooltip && tooltip.code !== selectedTooltip?.code && (
         <div
           className="state-center-tooltip"
           style={{
