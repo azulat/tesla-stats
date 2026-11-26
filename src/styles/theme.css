@@ -255,6 +255,25 @@ body,
   border-color: var(--ink);
 }
 
+.state-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+}
+
+.state-mode-pill.mode-autopilot { color: var(--autopilot); }
+.state-mode-pill.mode-manual { color: var(--manual); }
+.state-mode-pill.mode-chauffeur { color: var(--chauffeur); }
+
 .state-stat-list {
   display: flex;
   flex-direction: column;
@@ -446,7 +465,7 @@ body,
 
 .card-totals {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 6px;
   padding-top: 8px;
   border-top: 1px dashed var(--border);
@@ -455,10 +474,12 @@ body,
 .card-total-box {
   background: rgba(241, 243, 246, 0.82);
   border-radius: 9px;
-  padding: 6px 8px;
+  padding: 7px 10px;
   display: flex;
-  flex-direction: column;
-  gap: 1px;
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .card-total-box span {

@@ -31,10 +31,10 @@ ADAS_URLS = [
     "https://static.nhtsa.gov/odi/ffdd/sgo-2021-01/Archive-2021-2025/SGO-2021-01_Incident_Reports_ADAS.csv",
     "https://static.nhtsa.gov/odi/ffdd/sgo-2021-01/SGO-2021-01_Incident_Reports_ADAS.csv",
 ]
-TARGET_YEARS = {"2021", "2022", "2023", "2024"}
-# Muertes viales oficiales cerradas en EE.UU. (NHTSA FARS / IIHS):
-# 2021: 43,230 | 2022: 42,514 | 2023: 40,901 | 2024: 39,254 -> Total 2021-2024 = 165,899
-US_FARS_DEATHS_2021_2024 = 43230 + 42514 + 40901 + 39254
+TARGET_YEARS = {"2021", "2022", "2023", "2024", "2025"}
+# Muertes viales oficiales en EE.UU. (NHTSA FARS / IIHS):
+# 2021: 43,230 | 2022: 42,514 | 2023: 40,901 | 2024: 39,254 | 2025: 36,640 -> Total 2021-2025 = 202,539
+US_FARS_DEATHS_2021_2025 = 43230 + 42514 + 40901 + 39254 + 36640
 IIHS_URL = "https://www.iihs.org/topics/fatality-statistics/detail/state-by-state"
 
 STATE_NAMES: dict[str, str] = {
@@ -262,25 +262,25 @@ def stratified_sample(items: list[dict], limit: int, rng: random.Random) -> list
 
 
 def main() -> None:
-    print("Descargando NHTSA SGO ADS y ADAS (período 2021-2024)...")
+    print("Descargando NHTSA SGO ADS y ADAS (período 2021-2025)...")
     ads_rows = load_sgo_deduped_years(ADS_URLS, TARGET_YEARS)
     adas_rows = load_sgo_deduped_years(ADAS_URLS, TARGET_YEARS)
-    print(f"  ADS 2021-2024 únicos: {len(ads_rows)} | ADAS 2021-2024 únicos: {len(adas_rows)}")
+    print(f"  ADS 2021-2025 únicos: {len(ads_rows)} | ADAS 2021-2025 únicos: {len(adas_rows)}")
 
-    print("Descargando tabla oficial IIHS / FARS 2024 (escalada al acumulado 2021-2024)...")
+    print("Descargando tabla oficial IIHS / FARS (escalada al acumulado 2021-2025)...")
     iihs = parse_iihs_2024()
     print(f"  Estados parseados IIHS: {len(iihs)}")
 
-    # Totales nacionales FARS 2024 y factor exacto 2021-2024 (4 años cerrados)
+    # Totales nacionales FARS y factor exacto 2021-2025 (5 años)
     us_deaths_2024 = sum(v["deaths"] for v in iihs.values())
     us_total_vmt_miles_2024 = sum(v["vmtMillionsMiles"] for v in iihs.values())
     us_total_pop = sum(v["population"] for v in iihs.values())
-    four_year_death_factor = US_FARS_DEATHS_2021_2024 / us_deaths_2024
+    five_year_death_factor = US_FARS_DEATHS_2021_2025 / us_deaths_2024
     us_deaths_per_100m_miles = round((us_deaths_2024 / (us_total_vmt_miles_2024 / 100.0)), 2)
     us_deaths_per_100m_km = round(us_deaths_per_100m_miles / MILE_TO_KM, 3)
     us_deaths_per_100k_pop = round((us_deaths_2024 / us_total_pop) * 100000.0, 1)
 
-    # Inicializar métricas por estado (acumulado 2021-2024 = 4 años)
+    # Inicializar métricas por estado (acumulado 2021-2025 = 5 años)
     state_acc: dict[str, dict] = {}
     for code, name in STATE_NAMES.items():
         st_iihs = iihs[code]
@@ -299,9 +299,9 @@ def main() -> None:
             "sgoHighwayCount": 0,
             "sgoUrbanCount": 0,
             "manualPopulation": int(round(st_iihs["population"])),
-            "manualVmtMillionsMiles": round(st_iihs["vmtMillionsMiles"] * 4.0, 1),
-            "manualVmtMillionsKm": round(st_iihs["vmtMillionsMiles"] * 4.0 * MILE_TO_KM, 1),
-            "manualDeaths": int(round(st_iihs["deaths"] * four_year_death_factor)),
+            "manualVmtMillionsMiles": round(st_iihs["vmtMillionsMiles"] * 5.0, 1),
+            "manualVmtMillionsKm": round(st_iihs["vmtMillionsMiles"] * 5.0 * MILE_TO_KM, 1),
+            "manualDeaths": int(round(st_iihs["deaths"] * five_year_death_factor)),
             "manualDeathsPer100kPop": round(st_iihs["deathsPer100k"], 1),
             "manualDeathsPer100MMiles": round(st_iihs["deathsPer100MMiles"], 2),
             "manualDeathsPer100MKm": rate_km,
@@ -527,7 +527,7 @@ def main() -> None:
             "id": "iihs-fars",
             "title": "Fatality Facts: State by State (FARS / FHWA)",
             "organization": "IIHS & NHTSA / FHWA",
-            "period": "2024 (datos anuales publicados)",
+            "period": "2021–2025 (datos anuales publicados)",
             "url": "https://www.iihs.org/topics/fatality-statistics/detail/state-by-state",
             "scope": "Población, millas recorridas (VMT), muertes totales y tasa cada 100 millones de millas para los 50 estados + DC.",
             "limitation": "Cubre la totalidad del tránsito automotor (incluyendo rutas rurales, clima adverso y vehículos antiguos sin asistentes modernos).",
@@ -570,12 +570,12 @@ def main() -> None:
         },
         {
             "id": "ansv-ar",
-            "title": "Anuario Estadístico de Siniestralidad Vial 2024",
+            "title": "Anuario Estadístico de Siniestralidad Vial 2025",
             "organization": "Agencia Nacional de Seguridad Vial (ANSV — Argentina)",
-            "period": "2024 (4.027 víctimas fatales; 8,6 cada 100.000 hab.)",
+            "period": "2025 (4.060 víctimas fatales; 8,8 cada 100.000 hab.)",
             "url": "https://www.argentina.gob.ar/seguridadvial/observatoriovialnacional",
             "scope": "Referencia nacional local para dimensionar el fenómeno en el contexto argentino.",
-            "limitation": "Se normaliza por 100.000 habitantes (no por kilómetros recorridos) e incluye un 40% de víctimas en motocicleta.",
+            "limitation": "Se normaliza por 100.000 habitantes (no por kilómetros recorridos) e incluye un 46% de víctimas en motocicleta.",
         },
     ]
 
@@ -610,7 +610,7 @@ def main() -> None:
                 "crashesPer100MKm": round(100.0 / (0.702 * MILE_TO_KM), 1),
                 "injuriesPer100MKm": 47.8,
                 "fatalitiesPer100MKm": us_deaths_per_100m_km,
-                "usTotalDeaths2024": US_FARS_DEATHS_2021_2024,
+                "usTotalDeaths": US_FARS_DEATHS_2021_2025,
                 "usMilesPerCrashK": 702,
                 "usKmPerCrashM": round(0.702 * MILE_TO_KM, 2),
             },
@@ -625,14 +625,14 @@ def main() -> None:
         },
         "argentinaReference": {
             "source": "ANSV Observatorio Vial",
-            "year": 2024,
-            "fatalities": 4027,
-            "fatalCrashes": 3357,
-            "ratePer100kHab": 8.6,
+            "year": 2025,
+            "fatalities": 4060,
+            "fatalCrashes": 3255,
+            "ratePer100kHab": 8.8,
             "usRatePer100kHab": us_deaths_per_100k_pop,
-            "autoSharePct": 25,
-            "motoSharePct": 40,
-            "note": "En Argentina la tasa oficial se mide cada 100.000 habitantes (no por km recorridos) e incluye un 40% de motos; sirve como escala local de contexto sin mezclar metodologías.",
+            "autoSharePct": 23,
+            "motoSharePct": 46,
+            "note": "En Argentina la tasa oficial se mide cada 100.000 habitantes (no por km recorridos) e incluye un 46% de motos; sirve como escala local de contexto sin mezclar metodologías.",
         },
         "states": state_acc,
         "points": sampled_points,
@@ -647,7 +647,7 @@ def main() -> None:
     print("\nDataset generado correctamente:", out_path)
     print(f"  Estados: {len(state_acc)} | Puntos 3D: {len(sampled_points)} (fatalidades: {len(fatal_points)})")
     print(f"  ADAS autopista: {adas_highway_pct}% | ADS urbano: {ads_urban_pct}%")
-    print(f"  FARS 2021-2024 EE.UU.: {US_FARS_DEATHS_2021_2024} muertes ({us_deaths_per_100m_km} / 100M km)")
+    print(f"  FARS 2021-2025 EE.UU.: {US_FARS_DEATHS_2021_2025} muertes ({us_deaths_per_100m_km} / 100M km)")
 
 
 if __name__ == "__main__":

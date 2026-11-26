@@ -55,7 +55,7 @@ export const ComparisonBlocks: React.FC<ComparisonBlocksProps> = ({
 
   const manualTotalFatalities = selectedState
     ? selectedState.manualDeaths
-    : nb.manual.usTotalDeaths2024;
+    : nb.manual.usTotalDeaths;
 
   const autoTotalCrashes = selectedState ? selectedState.sgoTotal : sgo.totalUnique;
   const autoTotalFatalities = selectedState
@@ -102,7 +102,7 @@ export const ComparisonBlocks: React.FC<ComparisonBlocksProps> = ({
       crashRate: chauffeurCrashRate,
       fatalRate: chauffeurFatalRate,
       totalCrashesText: 'Sin total público',
-      totalFatalitiesText: '~202',
+      totalFatalitiesText: '~253',
       colorVar: 'var(--chauffeur)',
     },
   ];
@@ -125,54 +125,59 @@ export const ComparisonBlocks: React.FC<ComparisonBlocksProps> = ({
               <span className="car-card-scope">{card.scope}</span>
             </div>
 
-            <CarModel3D type={card.key} />
+            {isActive && <CarModel3D type={card.key} />}
 
-            {/* Dos barras en todas las cards: Accidentes / M km y Fatalidades / M km */}
+            {/* Barra única según la métrica seleccionada (accidentes o fatalidades) */}
             <div className="dual-bars">
-              <div className={`dual-bar-item ${metric === 'crashes' ? 'is-focused' : ''}`}>
-                <div className="dual-bar-head">
-                  <span className="dual-bar-label">Accidentes / M km</span>
-                  <span className="dual-bar-val mono" style={{ color: card.colorVar }}>
-                    {formatPerMillionKmValue(card.crashRate, 'crashes')}
-                  </span>
+              {metric === 'crashes' ? (
+                <div className="dual-bar-item is-focused">
+                  <div className="dual-bar-head">
+                    <span className="dual-bar-label">Accidentes / M km</span>
+                    <span className="dual-bar-val mono" style={{ color: card.colorVar }}>
+                      {formatPerMillionKmValue(card.crashRate, 'crashes')}
+                    </span>
+                  </div>
+                  <div className="bar-track" aria-hidden="true">
+                    <div
+                      className={`bar-fill mode-${card.key}`}
+                      style={{ width: `${Math.max(8, (card.crashRate / maxCrash) * 100)}%` }}
+                    />
+                  </div>
                 </div>
-                <div className="bar-track" aria-hidden="true">
-                  <div
-                    className={`bar-fill mode-${card.key}`}
-                    style={{ width: `${Math.max(8, (card.crashRate / maxCrash) * 100)}%` }}
-                  />
+              ) : (
+                <div className="dual-bar-item is-focused">
+                  <div className="dual-bar-head">
+                    <span className="dual-bar-label">Fatalidades / M km</span>
+                    <span className="dual-bar-val mono" style={{ color: 'var(--fatality)' }}>
+                      {formatPerMillionKmValue(card.fatalRate, 'fatalities')}
+                    </span>
+                  </div>
+                  <div className="bar-track" aria-hidden="true">
+                    <div
+                      className="bar-fill mode-fatality"
+                      style={{ width: `${Math.max(8, (card.fatalRate / maxFatal) * 100)}%` }}
+                    />
+                  </div>
                 </div>
-              </div>
-
-              <div className={`dual-bar-item ${metric === 'fatalities' ? 'is-focused' : ''}`}>
-                <div className="dual-bar-head">
-                  <span className="dual-bar-label">Fatalidades / M km</span>
-                  <span className="dual-bar-val mono" style={{ color: 'var(--fatality)' }}>
-                    {formatPerMillionKmValue(card.fatalRate, 'fatalities')}
-                  </span>
-                </div>
-                <div className="bar-track" aria-hidden="true">
-                  <div
-                    className="bar-fill mode-fatality"
-                    style={{ width: `${Math.max(8, (card.fatalRate / maxFatal) * 100)}%` }}
-                  />
-                </div>
-              </div>
+              )}
             </div>
 
-            {/* Totales visibles únicamente en la card seleccionada */}
+            {/* Total visible en la card seleccionada según la métrica activa */}
             {isActive && (
               <div className="card-totals">
-                <div className="card-total-box">
-                  <span>Accidentes totales</span>
-                  <strong className="mono">{card.totalCrashesText}</strong>
-                </div>
-                <div className="card-total-box">
-                  <span>Fatalidades totales</span>
-                  <strong className="mono" style={{ color: 'var(--fatality)' }}>
-                    {card.totalFatalitiesText}
-                  </strong>
-                </div>
+                {metric === 'crashes' ? (
+                  <div className="card-total-box">
+                    <span>Accidentes totales</span>
+                    <strong className="mono">{card.totalCrashesText}</strong>
+                  </div>
+                ) : (
+                  <div className="card-total-box">
+                    <span>Fatalidades totales</span>
+                    <strong className="mono" style={{ color: 'var(--fatality)' }}>
+                      {card.totalFatalitiesText}
+                    </strong>
+                  </div>
+                )}
               </div>
             )}
           </article>

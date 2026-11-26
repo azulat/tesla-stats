@@ -93,7 +93,7 @@ export interface SafetyDataset {
       crashesPer100MKm: number;
       injuriesPer100MKm: number;
       fatalitiesPer100MKm: number;
-      usTotalDeaths2024: number;
+      usTotalDeaths: number;
       usMilesPerCrashK: number;
       usKmPerCrashM: number;
     };

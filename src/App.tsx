@@ -118,7 +118,9 @@ export const App: React.FC = () => {
       />
 
       <MapOverlayHUD
+        dataset={dataset}
         metric={metric}
+        mode={mode}
         selectedState={selectedState}
         selectedStateNumber={selectedStateNumber}
         totalStates={orderedStates.length}
