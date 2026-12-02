@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import type { CityHub } from '../../types/safety';
 import { projectLonLat } from '../../utils/mapProjection';
-import { MODE_ACCENTS } from '../../utils/palette';
+import { FATALITY_COLOR, MODE_ACCENTS } from '../../utils/palette';
 
 interface CityHubPins3DProps {
   hubs: CityHub[];
@@ -36,7 +36,8 @@ export const CityHubPins3D: React.FC<CityHubPins3DProps> = ({
         const y = (stateHeights[hub.state] ?? 0.16) + 0.06;
         const isSelected = selectedHubId === hub.id;
         const isHovered = hoveredId === hub.id;
-        const color = MODE_ACCENTS.autopilot;
+        const isCaseStudy = hub.kind === 'case_study';
+        const color = isCaseStudy ? FATALITY_COLOR : MODE_ACCENTS.autopilot;
         const scale = isSelected ? 1.45 : isHovered ? 1.25 : 1;
 
         return (
@@ -62,12 +63,24 @@ export const CityHubPins3D: React.FC<CityHubPins3DProps> = ({
               <ringGeometry args={[0.075, 0.115, 24]} />
               <meshBasicMaterial color={color} transparent opacity={0.85} />
             </mesh>
-            <mesh position={[0, 0.06, 0]} castShadow>
-              <sphereGeometry args={[0.055, 16, 16]} />
+            {isCaseStudy && (
+              <>
+                <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.015, 0]}>
+                  <ringGeometry args={[0.135, 0.165, 24]} />
+                  <meshBasicMaterial color={color} transparent opacity={0.5} />
+                </mesh>
+                <mesh position={[0, 0.11, 0]}>
+                  <cylinderGeometry args={[0.012, 0.012, 0.22, 8]} />
+                  <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.45} />
+                </mesh>
+              </>
+            )}
+            <mesh position={[0, isCaseStudy ? 0.22 : 0.06, 0]} castShadow>
+              <sphereGeometry args={[isCaseStudy ? 0.065 : 0.055, 16, 16]} />
               <meshStandardMaterial
                 color={color}
                 emissive={color}
-                emissiveIntensity={isSelected ? 0.85 : 0.35}
+                emissiveIntensity={isSelected ? 0.9 : isCaseStudy ? 0.55 : 0.35}
                 roughness={0.25}
               />
             </mesh>

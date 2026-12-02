@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { HIGHWAY_CORRIDORS } from '../../data/corridors';
@@ -10,6 +10,8 @@ interface CorridorRoutes3DProps {
   visible: boolean;
   mode: TransportMode;
   maxStateHeight: number;
+  selectedCorridorId?: string | null;
+  onSelectCorridor?: (corridorId: string) => void;
 }
 
 const PULSES_PER_CORRIDOR = 4;
@@ -18,7 +20,10 @@ export const CorridorRoutes3D: React.FC<CorridorRoutes3DProps> = ({
   visible,
   mode,
   maxStateHeight,
+  selectedCorridorId,
+  onSelectCorridor,
 }) => {
+  const [hoveredCorridorId, setHoveredCorridorId] = useState<string | null>(null);
   const pulseMeshRef = useRef<THREE.InstancedMesh>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const elevation = Math.max(0.32, Math.min(1.05, maxStateHeight * 0.72));
@@ -64,18 +69,38 @@ export const CorridorRoutes3D: React.FC<CorridorRoutes3DProps> = ({
 
   return (
     <group>
-      {curves.map((item) => (
-        <mesh key={item.id} geometry={item.geometry} raycast={() => null}>
-          <meshStandardMaterial
-            color={accent}
-            emissive={accent}
-            emissiveIntensity={0.14}
-            transparent
-            opacity={0.5}
-            roughness={0.4}
-          />
-        </mesh>
-      ))}
+      {curves.map((item) => {
+        const isHighlighted =
+          selectedCorridorId === item.id || hoveredCorridorId === item.id;
+        return (
+          <mesh
+            key={item.id}
+            geometry={item.geometry}
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelectCorridor?.(item.id);
+            }}
+            onPointerOver={(e) => {
+              e.stopPropagation();
+              setHoveredCorridorId(item.id);
+              document.body.style.cursor = 'pointer';
+            }}
+            onPointerOut={() => {
+              setHoveredCorridorId(null);
+              document.body.style.cursor = 'auto';
+            }}
+          >
+            <meshStandardMaterial
+              color={accent}
+              emissive={accent}
+              emissiveIntensity={isHighlighted ? 0.55 : 0.14}
+              transparent
+              opacity={isHighlighted ? 0.85 : 0.5}
+              roughness={0.4}
+            />
+          </mesh>
+        );
+      })}
       <instancedMesh
         ref={pulseMeshRef}
         args={[undefined, undefined, totalPulses]}
