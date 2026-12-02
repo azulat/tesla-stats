@@ -1,5 +1,8 @@
 export type MetricKey = 'crashes' | 'fatalities';
 export type TransportMode = 'autopilot' | 'manual';
+export type AutopilotScenarioId = 'highway' | 'city_robotaxi';
+export type PeriodId = '2021-2025' | '2019' | '2021' | '2023-2026';
+export type SystemFilter = 'all' | 'ADAS' | 'ADS';
 
 export interface StateMetrics {
   code: string;
@@ -38,18 +41,26 @@ export interface IncidentPoint {
   date: string;
 }
 
+export interface CityHubCaseFact {
+  label: string;
+  value: string;
+  accent?: 'fatality' | 'autopilot' | 'manual';
+}
+
 export interface CityHub {
   id: string;
   name: string;
   state: string;
   lon: number;
   lat: number;
-  kind: 'waymo' | 'av_mixed' | 'taxi_tlc';
+  kind: 'waymo' | 'av_mixed' | 'taxi_tlc' | 'case_study';
   headline: string;
   metricLabel: string;
   detail: string;
   milesMillions?: number;
   injuryReductionPct?: number;
+  caseBadge?: string;
+  caseFacts?: CityHubCaseFact[];
 }
 
 export interface SourceReference {

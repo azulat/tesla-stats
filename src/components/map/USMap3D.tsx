@@ -7,10 +7,13 @@ import type { Topology, GeometryCollection } from 'topojson-specification';
 import usAtlas from 'us-atlas/states-10m.json';
 
 import type {
+  AutopilotScenarioId,
   CityHub,
   MetricKey,
+  PeriodId,
   SafetyDataset,
   StateMetrics,
+  SystemFilter,
   TransportMode,
 } from '../../types/safety';
 import {
@@ -33,14 +36,20 @@ export interface HoveredTooltipInfo {
 
 interface USMap3DProps {
   dataset: SafetyDataset;
+  hubs: CityHub[];
   metric: MetricKey;
   mode: TransportMode;
+  scenario: AutopilotScenarioId;
+  period: PeriodId;
+  systemFilter: SystemFilter;
   selectedState: string | null;
   selectedHub: CityHub | null;
+  selectedCorridorId: string | null;
   showRoutes: boolean;
   showPoints: boolean;
   onSelectState: (code: string | null) => void;
   onSelectHub: (hub: CityHub) => void;
+  onSelectCorridor: (corridorId: string) => void;
   onTooltipChange: (info: HoveredTooltipInfo | null) => void;
   onSelectedTooltipChange: (info: HoveredTooltipInfo | null) => void;
 }
@@ -137,14 +146,18 @@ function buildStateGeometries(): BuiltStateGeo[] {
 function computeStateIntensity(
   st: StateMetrics | undefined,
   mode: TransportMode,
+  scenario: AutopilotScenarioId,
   metric: MetricKey,
-  maxSgoTotal: number,
+  maxSgoAdas: number,
+  maxSgoAds: number,
   maxSgoFatalities: number
 ): number {
   if (!st) return 0.08;
   if (mode === 'autopilot') {
     if (metric === 'crashes') {
-      return Math.sqrt(st.sgoTotal / Math.max(1, maxSgoTotal));
+      const count = scenario === 'city_robotaxi' ? st.sgoAdsTotal : st.sgoAdasTotal;
+      const denom = scenario === 'city_robotaxi' ? maxSgoAds : maxSgoAdas;
+      return count > 0 ? Math.sqrt(count / Math.max(1, denom)) : 0.02;
     }
     return st.sgoFatalities > 0
       ? 0.25 + 0.75 * (st.sgoFatalities / Math.max(1, maxSgoFatalities))
@@ -589,14 +602,20 @@ const CameraAndPicker: React.FC<CameraAndPickerProps> = ({
 
 export const USMap3D: React.FC<USMap3DProps> = ({
   dataset,
+  hubs,
   metric,
   mode,
+  scenario,
+  period,
+  systemFilter,
   selectedState,
   selectedHub,
+  selectedCorridorId,
   showRoutes,
   showPoints,
   onSelectState,
   onSelectHub,
+  onSelectCorridor,
   onTooltipChange,
   onSelectedTooltipChange,
 }) => {
@@ -623,14 +642,16 @@ export const USMap3D: React.FC<USMap3DProps> = ({
     return map;
   }, [statesGeo]);
 
-  const { maxSgoTotal, maxSgoFatalities } = useMemo(() => {
-    let mt = 1;
+  const { maxSgoAdas, maxSgoAds, maxSgoFatalities } = useMemo(() => {
+    let mAdas = 1;
+    let mAds = 1;
     let mf = 1;
     for (const st of Object.values(dataset.states)) {
-      if (st.sgoTotal > mt) mt = st.sgoTotal;
+      if (st.sgoAdasTotal > mAdas) mAdas = st.sgoAdasTotal;
+      if (st.sgoAdsTotal > mAds) mAds = st.sgoAdsTotal;
       if (st.sgoFatalities > mf) mf = st.sgoFatalities;
     }
-    return { maxSgoTotal: mt, maxSgoFatalities: mf };
+    return { maxSgoAdas: mAdas, maxSgoAds: mAds, maxSgoFatalities: mf };
   }, [dataset.states]);
 
   const { stateHeights, stateColors, maxHeight } = useMemo(() => {
@@ -640,7 +661,15 @@ export const USMap3D: React.FC<USMap3DProps> = ({
 
     for (const item of statesGeo) {
       const st = dataset.states[item.code];
-      const intensity = computeStateIntensity(st, mode, metric, maxSgoTotal, maxSgoFatalities);
+      const intensity = computeStateIntensity(
+        st,
+        mode,
+        scenario,
+        metric,
+        maxSgoAdas,
+        maxSgoAds,
+        maxSgoFatalities
+      );
       const isSelected = selectedState === item.code;
       const isHovered = hoveredCode === item.code;
       const h = 0.12 + intensity * 0.96 + (isSelected ? 0.16 : isHovered ? 0.08 : 0);
@@ -655,8 +684,10 @@ export const USMap3D: React.FC<USMap3DProps> = ({
     statesGeo,
     dataset.states,
     mode,
+    scenario,
     metric,
-    maxSgoTotal,
+    maxSgoAdas,
+    maxSgoAds,
     maxSgoFatalities,
     selectedState,
     hoveredCode,
@@ -716,7 +747,13 @@ export const USMap3D: React.FC<USMap3DProps> = ({
           ))}
         </group>
 
-        <CorridorRoutes3D visible={showRoutes} mode={mode} maxStateHeight={maxHeight} />
+        <CorridorRoutes3D
+          visible={showRoutes}
+          mode={mode}
+          maxStateHeight={maxHeight}
+          selectedCorridorId={selectedCorridorId}
+          onSelectCorridor={onSelectCorridor}
+        />
 
         <IncidentPoints3D
           points={dataset.points}
@@ -725,10 +762,12 @@ export const USMap3D: React.FC<USMap3DProps> = ({
           metric={metric}
           mode={mode}
           selectedState={selectedState}
+          systemFilter={systemFilter}
+          period={period}
         />
 
         <CityHubPins3D
-          hubs={dataset.hubs}
+          hubs={hubs}
           stateHeights={stateHeights}
           selectedHubId={selectedHub?.id ?? null}
           onSelectHub={onSelectHub}
