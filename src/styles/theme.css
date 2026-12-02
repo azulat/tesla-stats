@@ -85,6 +85,10 @@ body,
   box-shadow: var(--shadow-sm);
 }
 
+.map-final-link {
+  text-decoration: none;
+}
+
 .seg-btn {
   border: none;
   background: transparent;

@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
+  Flag,
   MapPin,
   Route,
   X,
@@ -222,6 +223,10 @@ export const MapOverlayHUD: React.FC<MapOverlayHUDProps> = ({
           <MapPin size={14} />
           Puntos
         </button>
+        <a className="chip-btn map-final-link" href="#final">
+          <Flag size={14} aria-hidden="true" />
+          Final
+        </a>
       </div>
 
       <div className="top-right-controls">
