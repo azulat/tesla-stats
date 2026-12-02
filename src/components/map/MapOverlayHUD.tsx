@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { ChevronLeft, ChevronRight, MapPin, Route, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Flag, MapPin, Route, X } from 'lucide-react';
 import type {
   CityHub,
   MetricKey,
@@ -184,6 +184,10 @@ export const MapOverlayHUD: React.FC<MapOverlayHUDProps> = ({
           <MapPin size={14} />
           Puntos
         </button>
+        <a className="chip-btn map-final-link" href="#final">
+          <Flag size={14} aria-hidden="true" />
+          Final
+        </a>
       </div>
 
       <div className="period-badge mono">Período 2021–2025</div>
