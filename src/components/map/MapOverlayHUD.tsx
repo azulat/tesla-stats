@@ -145,19 +145,33 @@ export const LeftNarrativePanel: React.FC<LeftNarrativePanelProps> = ({
     [dataset.states]
   );
 
+  const totalSgoFatalitiesNational = useMemo(
+    () =>
+      Math.max(
+        1,
+        Object.values(dataset.states).reduce((acc, st) => acc + st.sgoFatalities, 0)
+      ),
+    [dataset.states]
+  );
+
   const stateCardData = useMemo(() => {
     if (!selectedState) return null;
 
     if (mode === 'autopilot') {
-      const sharePct = (selectedState.sgoTotal / totalSgoNational) * 100;
+      const isFatalityMetric = metric === 'fatalities';
+      const stateMetricValue = isFatalityMetric
+        ? selectedState.sgoFatalities
+        : selectedState.sgoTotal;
+      const nationalMetricTotal = isFatalityMetric
+        ? totalSgoFatalitiesNational
+        : totalSgoNational;
+      const sharePct = (stateMetricValue / nationalMetricTotal) * 100;
       const shareText =
-        selectedState.sgoTotal === 0
+        stateMetricValue === 0
           ? '0% de EE. UU.'
           : sharePct < 0.1
           ? '<0,1% de EE. UU.'
           : `${formatNumber(sharePct, 1)}% de EE. UU.`;
-
-      const isFatalityMetric = metric === 'fatalities';
 
       return {
         heroValue: isFatalityMetric
@@ -220,7 +234,7 @@ export const LeftNarrativePanel: React.FC<LeftNarrativePanelProps> = ({
         },
       ],
     };
-  }, [metric, mode, selectedState, totalSgoNational]);
+  }, [metric, mode, selectedState, totalSgoFatalitiesNational, totalSgoNational]);
 
   const detailedStateCardData = useMemo(() => {
     if (!selectedState || viewMode !== 'detailed') return null;
