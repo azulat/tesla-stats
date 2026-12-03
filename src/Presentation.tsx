@@ -13,8 +13,8 @@ const topics = [
 ];
 const introSlides = ['portada', 'problemas', 'proteccion', 'actualizaciones', 'energia', 'error-humano', 'datos'];
 const introNames = ['Portada', 'Los desafíos', ...topics.map(topic => topic.title), 'Vamos a los datos'];
-const finalSlides = ['final', 'presidente', 'debate'];
-const finalNames = ['Situación inicial', '¿Y si fuera el presidente?', '¿Podemos confiar?'];
+const finalSlides = ['final', 'presidente', 'definicion', 'debate'];
+const finalNames = ['Situación inicial', '¿Y si fuera el presidente?', 'Definición de confiabilidad', '¿Podemos confiar?'];
 
 export function Presentation({ hash }: { hash: string }) {
   const route = hash === '#decision' ? 'final' : hash.slice(1);

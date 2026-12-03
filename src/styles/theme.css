@@ -1607,21 +1607,16 @@ body,
 }
 
 .story-hero-kpi.is-dominant {
+  container-type: inline-size;
   flex: 1;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
   text-align: center;
-  padding: 12px 14px;
+  padding: 12px 12px;
   gap: 8px;
   min-height: 0;
-}
-
-.story-hero-kpi.is-dominant.is-compact-hero {
-  flex: 0 0 auto;
-  padding: 7px 10px;
-  gap: 1px;
 }
 
 .story-dual-hero {
@@ -1632,48 +1627,66 @@ body,
   gap: 8px;
 }
 
-.story-dual-hero .story-hero-kpi.is-dominant {
-  flex: 1;
-  padding: 10px 12px;
-  gap: 4px;
-}
-
-.story-dual-hero .story-hero-kpi.is-dominant .story-hero-val {
-  font-size: clamp(1.35rem, 2.7dvh, 1.95rem);
-  line-height: 1.04;
-}
-
-.story-dual-hero .story-hero-kpi.is-dominant .story-hero-label {
-  font-size: 0.76rem;
-  line-height: 1.25;
-}
-
 .story-hero-kpi.is-dominant .story-hero-val.size-xl {
-  font-size: clamp(2.5rem, 5.8dvh, 4.35rem);
-  line-height: 1.0;
-  letter-spacing: -0.03em;
+  font-size: clamp(3.15rem, 21.5cqi, 4.75rem);
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
 }
 
 .story-hero-kpi.is-dominant .story-hero-val.size-lg {
-  font-size: clamp(2rem, 4.5dvh, 3.25rem);
-  line-height: 1.02;
-  letter-spacing: -0.03em;
+  font-size: clamp(2.25rem, 14.8cqi, 3.35rem);
+  line-height: 1.0;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
 }
 
 .story-hero-kpi.is-dominant .story-hero-val.size-md {
-  font-size: clamp(1.6rem, 3.3dvh, 2.35rem);
-  line-height: 1.08;
-  letter-spacing: -0.03em;
+  font-size: clamp(1.75rem, 10.2cqi, 2.35rem);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
   text-wrap: balance;
 }
 
 .story-hero-kpi.is-dominant .story-hero-label {
-  font-size: clamp(0.78rem, 1.4dvh, 0.98rem);
+  font-size: clamp(0.88rem, 3.1cqi, 1.02rem);
   font-weight: 700;
   line-height: 1.3;
+  text-wrap: balance;
 }
 
-.story-hero-kpi.is-dominant.is-compact-hero .story-hero-val {
+.story-dual-hero .story-hero-kpi.is-dominant {
+  flex: 1;
+  padding: 8px 10px;
+  gap: 5px;
+}
+
+.story-dual-hero .story-hero-kpi.is-dominant .story-hero-val,
+.story-dual-hero .story-hero-kpi.is-dominant .story-hero-val.size-xl,
+.story-dual-hero .story-hero-kpi.is-dominant .story-hero-val.size-lg,
+.story-dual-hero .story-hero-kpi.is-dominant .story-hero-val.size-md {
+  font-size: clamp(1.55rem, 9.8cqi, 2.15rem);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+
+.story-dual-hero .story-hero-kpi.is-dominant .story-hero-label {
+  font-size: clamp(0.84rem, 2.8cqi, 0.94rem);
+  line-height: 1.24;
+  text-wrap: balance;
+}
+
+.story-hero-kpi.is-dominant.is-compact-hero {
+  flex: 0 0 auto;
+  padding: 7px 10px;
+  gap: 1px;
+}
+
+.story-hero-kpi.is-dominant.is-compact-hero .story-hero-val,
+.story-hero-kpi.is-dominant.is-compact-hero .story-hero-val.size-xl,
+.story-hero-kpi.is-dominant.is-compact-hero .story-hero-val.size-lg,
+.story-hero-kpi.is-dominant.is-compact-hero .story-hero-val.size-md {
   font-size: clamp(1.3rem, 2.5dvh, 1.8rem);
   line-height: 1.04;
 }

@@ -10,6 +10,19 @@ export default function PresentationEpilogue({ step }: { step: string }) {
   const [didBrake, setDidBrake] = useState(false);
   const isPresident = step === 'presidente';
 
+  if (step === 'definicion') {
+    return (
+      <section className="epilogue epilogue-definition" aria-label="Definición de confiabilidad">
+        <blockquote className="epilogue-quote">
+          “Grado en que un sistema, producto o componente desempeña las{' '}
+          <strong>funciones</strong> especificadas bajo{' '}
+          <strong>condiciones</strong> especificadas durante un período de{' '}
+          <strong>tiempo</strong> especificado”
+        </blockquote>
+      </section>
+    );
+  }
+
   if (step === 'debate') {
     return (
       <section className="epilogue epilogue-debate" aria-labelledby="debate-title">
