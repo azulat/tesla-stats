@@ -899,7 +899,7 @@ body,
   flex: 0 1 320px;
   height: 320px;
   min-height: 0;
-  padding: 16px 18px;
+  padding: 14px 16px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -908,12 +908,11 @@ body,
 .story-animated-body {
   height: 100%;
   min-height: 0;
-  overflow-y: auto;
-  scrollbar-width: thin;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 10px;
+  gap: 7px;
 }
 
 .freeroam-center-state {
@@ -1542,9 +1541,9 @@ body,
 
 .story-title {
   margin: 0;
-  font-size: 1.28rem;
+  font-size: 1.08rem;
   font-weight: 800;
-  line-height: 1.18;
+  line-height: 1.15;
   letter-spacing: -0.02em;
   color: var(--ink);
 }
@@ -1559,7 +1558,7 @@ body,
 .story-stats-list {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 4px;
 }
 
 .story-hero-kpi {
@@ -1596,8 +1595,8 @@ body,
 
 .story-hero-kpi.is-dominant.is-compact-hero {
   flex: 0 0 auto;
-  padding: 9px 12px;
-  gap: 2px;
+  padding: 7px 10px;
+  gap: 1px;
 }
 
 .story-hero-kpi.is-dominant .story-hero-val.size-xl {
@@ -1626,8 +1625,13 @@ body,
 }
 
 .story-hero-kpi.is-dominant.is-compact-hero .story-hero-val {
-  font-size: clamp(1.45rem, 2.9dvh, 2.1rem);
+  font-size: clamp(1.3rem, 2.5dvh, 1.8rem);
   line-height: 1.04;
+}
+
+.story-hero-kpi.is-dominant.is-compact-hero .story-hero-label {
+  font-size: 0.7rem;
+  line-height: 1.25;
 }
 
 .story-compare-grid.is-dominant {
@@ -1682,7 +1686,17 @@ body,
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
+  padding: 5px 9px;
+}
+
+.story-stat-row.is-compact .story-stat-val {
+  font-size: 0.84rem;
+}
+
+.story-stat-row.is-compact .story-stat-label {
+  font-size: 0.69rem;
+  line-height: 1.25;
 }
 
 .story-stat-val {
@@ -1701,7 +1715,7 @@ body,
 .story-failures-block {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
 }
 
 .story-failure-chips {
@@ -1711,22 +1725,22 @@ body,
 }
 
 .story-failure-chip {
-  font-size: 0.7rem;
+  font-size: 0.66rem;
   font-weight: 700;
   color: var(--ink-secondary);
   background: rgba(241, 243, 246, 0.9);
   border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 4px 8px;
+  border-radius: 7px;
+  padding: 2px 7px;
 }
 
 .story-takeaway {
-  font-size: 0.77rem;
+  font-size: 0.72rem;
   font-weight: 700;
-  line-height: 1.4;
+  line-height: 1.32;
   color: var(--ink);
-  padding: 9px 11px;
-  border-radius: 10px;
+  padding: 6px 9px;
+  border-radius: 9px;
   background: rgba(15, 118, 110, 0.08);
   border-left: 3px solid var(--autopilot);
 }

@@ -17,6 +17,7 @@ export function toPerMillionKm(ratePer100MKm: number): number {
 
 export function formatPerMillionKmValue(ratePer100MKm: number, metric: MetricKey): string {
   const val = toPerMillionKm(ratePer100MKm);
+  if (val === 0) return '0';
   if (metric === 'fatalities') {
     return formatNumber(val, 4);
   }

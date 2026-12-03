@@ -24,7 +24,7 @@ import {
   ISEECARS_AUDIT,
   NHTSA_EA22002,
 } from '../../data/reliabilityEvidence';
-import { formatNumber } from '../../utils/formatters';
+import { formatNumber, toPerMillionKm } from '../../utils/formatters';
 import type { HoveredTooltipInfo } from './USMap3D';
 
 interface LeftNarrativePanelProps {
@@ -207,8 +207,8 @@ export const LeftNarrativePanel: React.FC<LeftNarrativePanelProps> = ({
           value: `~${formatNumber(Math.round(selectedState.manualDeaths / 5))} / año`,
         },
         {
-          label: 'Tasa / 100M km',
-          value: `${formatNumber(selectedState.manualDeathsPer100MKm, 2)} (EE. UU.: 0,74)`,
+          label: 'Tasa / M km',
+          value: `${formatNumber(toPerMillionKm(selectedState.manualDeathsPer100MKm), 4)} (EE. UU.: 0,0074)`,
         },
       ],
     };
@@ -282,7 +282,7 @@ export const LeftNarrativePanel: React.FC<LeftNarrativePanelProps> = ({
         },
         {
           label: 'Tasa por distancia',
-          value: `${formatNumber(selectedState.manualDeathsPer100MKm, 2)} / 100M km (EE. UU.: 0,74)`,
+          value: `${formatNumber(toPerMillionKm(selectedState.manualDeathsPer100MKm), 4)} / M km (EE. UU.: 0,0074)`,
         },
       ],
     };
@@ -527,7 +527,11 @@ export const LeftNarrativePanel: React.FC<LeftNarrativePanelProps> = ({
                 <div
                   className={`story-hero-kpi is-dominant tone-${
                     currentStep.heroStat.accent ?? 'autopilot'
-                  } ${currentStep.showFailureBars ? 'is-compact-hero' : ''}`}
+                  } ${
+                    currentStep.showFailureBars || currentStep.stats.length > 0
+                      ? 'is-compact-hero'
+                      : ''
+                  }`}
                 >
                   <strong
                     className={`story-hero-val mono ${getHeroSizeClass(
@@ -538,6 +542,28 @@ export const LeftNarrativePanel: React.FC<LeftNarrativePanelProps> = ({
                     {currentStep.heroStat.value}
                   </strong>
                   <span className="story-hero-label">{currentStep.heroStat.label}</span>
+                </div>
+              )}
+
+              {currentStep.stats.length > 0 && (
+                <div className="story-stats-list">
+                  {currentStep.stats.map((st) => (
+                    <div className="story-stat-row is-compact" key={st.label}>
+                      <span className="story-stat-label">{st.label}</span>
+                      <strong
+                        className="story-stat-val mono"
+                        style={
+                          st.accent === 'fatality'
+                            ? { color: 'var(--fatality)' }
+                            : st.accent === 'autopilot'
+                            ? { color: 'var(--autopilot)' }
+                            : undefined
+                        }
+                      >
+                        {st.value}
+                      </strong>
+                    </div>
+                  ))}
                 </div>
               )}
 
@@ -597,7 +623,20 @@ export const LeftNarrativePanel: React.FC<LeftNarrativePanelProps> = ({
                       </div>
                     ))}
                   </div>
+                  {currentStep.failureFootnote && (
+                    <div className="story-failure-chips">
+                      {currentStep.failureFootnote.map((item) => (
+                        <span className="story-failure-chip" key={item}>
+                          {item}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
+              )}
+
+              {currentStep.takeaway && (
+                <div className="story-takeaway">{currentStep.takeaway}</div>
               )}
             </>
           ) : selectedState && stateCardData ? (
