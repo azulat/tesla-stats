@@ -6,12 +6,11 @@ const images = `${import.meta.env.BASE_URL}presentacion/`;
 const Taxi = lazy(() => import('./components/cars/PresentationTaxi'));
 const Epilogue = lazy(() => import('./components/PresentationEpilogue'));
 const topics = [
-  { title: 'Protección en choques', text: 'El riesgo de vuelco y deformación en choques' },
-  { title: 'Seguridad con el paso del tiempo', text: 'Seguridad con el paso del tiempo' },
   { title: 'Energía', text: 'Energía' },
-  { title: 'Error humano', text: '¿Es el error humano la causa del 94 % de los choques?' },
+  { title: 'Mantenimiento más simple', text: 'Mantenimiento más simple' },
+  { title: 'Conducción Autónoma', text: 'Conducción Autónoma' },
 ];
-const introSlides = ['portada', 'problemas', 'proteccion', 'actualizaciones', 'energia', 'error-humano', 'datos'];
+const introSlides = ['portada', 'problemas', 'energia', 'mantenimiento', 'conduccion-autonoma', 'datos'];
 const introNames = ['Portada', 'Los desafíos', ...topics.map(topic => topic.title), 'Vamos a los datos'];
 const finalSlides = ['final', 'presidente', 'debate'];
 const finalNames = ['Situación inicial', '¿Y si fuera el presidente?', '¿Podemos confiar?'];
@@ -88,11 +87,10 @@ export function Presentation({ hash }: { hash: string }) {
                 {topics.map(({ title, text }, index) => {
                   const active = slide === index + 2;
                   const reached = slide >= index + 2;
-                  const Marker = index === topics.length - 1 ? HelpCircle : Check;
                   return (
                     <li key={title} className={active ? 'is-current' : reached ? 'is-reached' : undefined}>
                       <span className="presentation-marker" aria-hidden="true">
-                        {reached && <Marker />}
+                        {reached && (index === topics.length - 1 ? <HelpCircle /> : <Check />)}
                       </span>
                       <span aria-current={active ? 'step' : undefined}>{text}</span>
                     </li>
