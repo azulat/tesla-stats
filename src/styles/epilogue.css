@@ -73,6 +73,26 @@
   font-size: 120px;
 }
 
+.epilogue-definition {
+  grid-template-rows: none;
+  place-items: center;
+  text-align: center;
+}
+
+.epilogue-quote {
+  margin: 0;
+  max-width: 1180px;
+  font-size: 56px;
+  font-weight: 400;
+  line-height: 1.28;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+
+.epilogue-quote strong {
+  font-weight: 800;
+}
+
 .epilogue-question {
   margin: 0;
   color: var(--autopilot);
