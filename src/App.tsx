@@ -266,6 +266,7 @@ export const App: React.FC = () => {
           dataset={dataset}
           metric={metric}
           mode={mode}
+          scenario={scenario}
           viewMode={viewMode}
           activeStep={activeStep}
           selectedState={selectedState}

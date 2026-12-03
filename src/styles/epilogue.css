@@ -64,22 +64,13 @@
 }
 
 .epilogue-debate {
-  grid-template-rows: auto auto;
-  align-content: center;
-  gap: 44px;
+  grid-template-rows: none;
+  place-items: center;
+  text-align: center;
 }
 
-.epilogue-trust-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 42px;
-  font-weight: 800;
-}
-
-.epilogue-trust-list li {
-  padding: 20px 0;
-  border-top: 1px solid var(--border);
+.epilogue.epilogue-debate h2 {
+  font-size: 120px;
 }
 
 .epilogue-question {

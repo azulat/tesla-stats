@@ -455,6 +455,43 @@ export const STORY_STEPS_DETAILED: StoryStep[] = [
 
 export const STORY_STEPS: StoryStep[] = STORY_STEPS_SUMMARY;
 
+export const STEP2_HIGHWAY_OVERRIDE: Record<
+  MapViewMode,
+  Pick<StoryStep, 'title' | 'lead' | 'heroStat' | 'compareStat' | 'stats'>
+> = {
+  summary: {
+    title: 'En autopista reporta ~9× menos choques',
+    lead: '',
+    heroStat: {
+      value: '1 cada 10,2M km',
+      label: 'Autopilot en autopista · solo airbag (Tesla Q3 2025)',
+      accent: 'autopilot',
+    },
+    compareStat: {
+      value: '1 cada 1,13M km',
+      label: 'Referencia humano · choques graves (todos los caminos)',
+      accent: 'manual',
+    },
+    stats: [],
+  },
+  detailed: {
+    title: 'En autopista reporta ~9× menos choques (solo airbag)',
+    lead: 'Con Autopilot (Nivel 2) en autopistas, Tesla reporta choques con airbag cada 10,2M km frente a 1,13M km del promedio humano en todos los caminos.',
+    stats: [
+      {
+        value: '1 cada 10,2M km',
+        label: 'Autopilot en autopista · solo airbag (Tesla Q3 2025)',
+        accent: 'autopilot',
+      },
+      {
+        value: '1 cada 1,13M km',
+        label: 'Referencia humano · choques graves (todos los caminos)',
+        accent: 'manual',
+      },
+    ],
+  },
+};
+
 export function getStorySteps(viewMode: MapViewMode): StoryStep[] {
   return viewMode === 'detailed' ? STORY_STEPS_DETAILED : STORY_STEPS_SUMMARY;
 }
