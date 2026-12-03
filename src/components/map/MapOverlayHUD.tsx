@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import type {
+  AutopilotScenarioId,
   CityHub,
   MapViewMode,
   MetricKey,
@@ -23,6 +24,7 @@ import {
   getStorySteps,
   ISEECARS_AUDIT,
   NHTSA_EA22002,
+  STEP2_HIGHWAY_OVERRIDE,
 } from '../../data/reliabilityEvidence';
 import { formatNumber, toPerMillionKm } from '../../utils/formatters';
 import type { HoveredTooltipInfo } from './USMap3D';
@@ -31,6 +33,7 @@ interface LeftNarrativePanelProps {
   dataset: SafetyDataset;
   metric: MetricKey;
   mode: TransportMode;
+  scenario: AutopilotScenarioId;
   viewMode: MapViewMode;
   activeStep: number | null;
   selectedState: StateMetrics | null;
@@ -98,6 +101,7 @@ export const LeftNarrativePanel: React.FC<LeftNarrativePanelProps> = ({
   dataset,
   metric,
   mode,
+  scenario,
   viewMode,
   activeStep,
   selectedState,
@@ -122,10 +126,15 @@ export const LeftNarrativePanel: React.FC<LeftNarrativePanelProps> = ({
   const direction = directionRef.current;
   const steps = getStorySteps(viewMode);
 
-  const currentStep =
+  const baseStep =
     activeStep !== null
       ? steps.find((s) => s.id === activeStep) ?? null
       : null;
+
+  const currentStep =
+    baseStep && baseStep.id === 2 && scenario === 'highway'
+      ? { ...baseStep, ...STEP2_HIGHWAY_OVERRIDE[viewMode] }
+      : baseStep;
 
   const totalSgoNational = useMemo(
     () =>
@@ -288,7 +297,7 @@ export const LeftNarrativePanel: React.FC<LeftNarrativePanelProps> = ({
   }, [mode, selectedState, totalSgoNational, viewMode]);
 
   const panelKey = currentStep
-    ? `${viewMode}-step-${currentStep.id}`
+    ? `${viewMode}-step-${currentStep.id}${currentStep.id === 2 ? `-${scenario}` : ''}`
     : selectedState && stateCardData
     ? `${viewMode}-state-${selectedState.code}-${selectedHub?.id ?? 'none'}-${mode}-${metric}`
     : `${viewMode}-freeroam`;
@@ -332,6 +341,8 @@ export const LeftNarrativePanel: React.FC<LeftNarrativePanelProps> = ({
                               ? { color: 'var(--fatality)' }
                               : st.accent === 'autopilot'
                               ? { color: 'var(--autopilot)' }
+                              : st.accent === 'manual'
+                              ? { color: 'var(--manual)' }
                               : undefined
                           }
                         >
