@@ -4,11 +4,6 @@ import { motion, useReducedMotion } from 'motion/react';
 import '../styles/epilogue.css';
 
 const images = `${import.meta.env.BASE_URL}presentacion/`;
-const trustQuestions = [
-  '¿Qué criterio usa el auto para decidir? ¿Puede tener sesgos?',
-  '¿Podemos confiar en los datos con los que se entrenó?',
-  '¿Podemos confiar en las decisiones de quienes lo entrenan?',
-];
 
 export default function PresentationEpilogue({ step }: { step: string }) {
   const reduceMotion = useReducedMotion();
@@ -19,9 +14,6 @@ export default function PresentationEpilogue({ step }: { step: string }) {
     return (
       <section className="epilogue epilogue-debate" aria-labelledby="debate-title">
         <h2 id="debate-title">¿Podemos confiar?</h2>
-        <ul className="epilogue-trust-list">
-          {trustQuestions.map(question => <li key={question}>{question}</li>)}
-        </ul>
       </section>
     );
   }
