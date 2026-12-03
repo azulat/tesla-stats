@@ -1,7 +1,6 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
-  ArrowLeft,
-  ArrowRight,
   BookOpen,
   ChevronLeft,
   ChevronRight,
@@ -13,6 +12,7 @@ import {
 } from 'lucide-react';
 import type {
   CityHub,
+  MapViewMode,
   MetricKey,
   SafetyDataset,
   StateMetrics,
@@ -20,34 +20,45 @@ import type {
 } from '../../types/safety';
 import {
   EXTRA_SOURCES,
+  getStorySteps,
   ISEECARS_AUDIT,
   NHTSA_EA22002,
-  STORY_STEPS,
 } from '../../data/reliabilityEvidence';
 import { formatNumber } from '../../utils/formatters';
 import type { HoveredTooltipInfo } from './USMap3D';
+
+interface LeftNarrativePanelProps {
+  dataset: SafetyDataset;
+  metric: MetricKey;
+  mode: TransportMode;
+  viewMode: MapViewMode;
+  activeStep: number | null;
+  selectedState: StateMetrics | null;
+  selectedHub: CityHub | null;
+  onSelectStep: (stepId: number | null) => void;
+  onPrevState: () => void;
+  onNextState: () => void;
+  onClearSelection: () => void;
+}
 
 interface MapOverlayHUDProps {
   dataset: SafetyDataset;
   metric: MetricKey;
   mode: TransportMode;
+  viewMode: MapViewMode;
   activeStep: number | null;
   showSourcesDrawer: boolean;
-  selectedState: StateMetrics | null;
-  selectedHub: CityHub | null;
   tooltip: HoveredTooltipInfo | null;
   selectedTooltip: HoveredTooltipInfo | null;
   showRoutes: boolean;
   showPoints: boolean;
   onChangeMetric: (m: MetricKey) => void;
+  onChangeViewMode: (m: MapViewMode) => void;
   onToggleRoutes: () => void;
   onTogglePoints: () => void;
   onOpenSources: () => void;
   onCloseSources: () => void;
   onSelectStep: (stepId: number | null) => void;
-  onPrevState: () => void;
-  onNextState: () => void;
-  onClearSelection: () => void;
 }
 
 const MODE_LABELS: Record<TransportMode, string> = {
@@ -55,42 +66,66 @@ const MODE_LABELS: Record<TransportMode, string> = {
   manual: 'Auto manual',
 };
 
-export const MapOverlayHUD: React.FC<MapOverlayHUDProps> = ({
+const getAccentColor = (accent?: 'fatality' | 'autopilot' | 'manual'): string | undefined => {
+  if (accent === 'fatality') return 'var(--fatality)';
+  if (accent === 'autopilot') return 'var(--autopilot)';
+  if (accent === 'manual') return 'var(--manual)';
+  return undefined;
+};
+
+const getHeroSizeClass = (value: string): string => {
+  if (value.length <= 7) return 'size-xl';
+  if (value.length <= 11) return 'size-lg';
+  return 'size-md';
+};
+
+const STEP_SLIDE_VARIANTS = {
+  enter: (direction: number) => ({
+    opacity: 0,
+    x: direction >= 0 ? 18 : -18,
+  }),
+  center: {
+    opacity: 1,
+    x: 0,
+  },
+  exit: (direction: number) => ({
+    opacity: 0,
+    x: direction >= 0 ? -18 : 18,
+  }),
+};
+
+export const LeftNarrativePanel: React.FC<LeftNarrativePanelProps> = ({
   dataset,
   metric,
   mode,
+  viewMode,
   activeStep,
-  showSourcesDrawer,
   selectedState,
   selectedHub,
-  tooltip,
-  selectedTooltip,
-  showRoutes,
-  showPoints,
-  onChangeMetric,
-  onToggleRoutes,
-  onTogglePoints,
-  onOpenSources,
-  onCloseSources,
   onSelectStep,
   onPrevState,
   onNextState,
   onClearSelection,
 }) => {
+  const prevStepRef = useRef<number | null>(activeStep);
+  const directionRef = useRef<number>(1);
+
+  if (activeStep !== prevStepRef.current) {
+    if (activeStep !== null && prevStepRef.current !== null) {
+      directionRef.current = activeStep >= prevStepRef.current ? 1 : -1;
+    } else {
+      directionRef.current = 1;
+    }
+    prevStepRef.current = activeStep;
+  }
+
+  const direction = directionRef.current;
+  const steps = getStorySteps(viewMode);
+
   const currentStep =
     activeStep !== null
-      ? STORY_STEPS.find((s) => s.id === activeStep) ?? null
+      ? steps.find((s) => s.id === activeStep) ?? null
       : null;
-
-  const allSources = useMemo(
-    () =>
-      [...EXTRA_SOURCES, ...dataset.sources].filter(
-        (src) =>
-          !src.id.toLowerCase().includes('ansv') &&
-          !src.id.toLowerCase().includes('argentina')
-      ),
-    [dataset.sources]
-  );
 
   const totalSgoNational = useMemo(
     () =>
@@ -103,6 +138,84 @@ export const MapOverlayHUD: React.FC<MapOverlayHUDProps> = ({
 
   const stateCardData = useMemo(() => {
     if (!selectedState) return null;
+
+    if (mode === 'autopilot') {
+      const sharePct = (selectedState.sgoTotal / totalSgoNational) * 100;
+      const shareText =
+        selectedState.sgoTotal === 0
+          ? '0% de EE. UU.'
+          : sharePct < 0.1
+          ? '<0,1% de EE. UU.'
+          : `${formatNumber(sharePct, 1)}% de EE. UU.`;
+
+      const isFatalityMetric = metric === 'fatalities';
+
+      return {
+        heroValue: isFatalityMetric
+          ? formatNumber(selectedState.sgoFatalities)
+          : formatNumber(selectedState.sgoTotal),
+        heroLabel: isFatalityMetric
+          ? 'Fallecidos reportados (NHTSA 2021–2025)'
+          : 'Choques reportados (NHTSA 2021–2025)',
+        heroAccent: (isFatalityMetric ? 'fatality' : 'autopilot') as 'fatality' | 'autopilot',
+        heroBadge: shareText,
+        rows: [
+          {
+            label: 'Tesla / Waymo',
+            value: `${formatNumber(selectedState.sgoTeslaTotal)} / ${formatNumber(
+              selectedState.sgoWaymoTotal
+            )}`,
+          },
+          {
+            label: 'Autopista / Ciudad',
+            value: `${formatNumber(selectedState.sgoHighwayCount)} / ${formatNumber(
+              selectedState.sgoUrbanCount
+            )}`,
+          },
+          {
+            label: isFatalityMetric ? 'Choques totales' : 'Fallecidos',
+            value: isFatalityMetric
+              ? formatNumber(selectedState.sgoTotal)
+              : formatNumber(selectedState.sgoFatalities),
+            color: isFatalityMetric ? undefined : 'var(--fatality)',
+          },
+        ],
+      };
+    }
+
+    const popDiff = selectedState.manualDeathsPer100kPop - 11.5;
+    const popBadge =
+      Math.abs(popDiff) < 0.5
+        ? 'Igual a EE. UU. (11,5)'
+        : popDiff > 0
+        ? `+${formatNumber(popDiff, 1)} vs EE. UU. (11,5)`
+        : `${formatNumber(popDiff, 1)} vs EE. UU. (11,5)`;
+
+    return {
+      heroValue: `${formatNumber(selectedState.manualDeathsPer100kPop, 1)}`,
+      heroLabel: 'Muertes / 100k hab. (IIHS / FARS)',
+      heroAccent: (popDiff > 0 ? 'fatality' : 'manual') as 'fatality' | 'manual',
+      heroBadge: popBadge,
+      rows: [
+        {
+          label: 'Fallecidos (5 años)',
+          value: formatNumber(selectedState.manualDeaths),
+          color: 'var(--fatality)',
+        },
+        {
+          label: 'Promedio anual',
+          value: `~${formatNumber(Math.round(selectedState.manualDeaths / 5))} / año`,
+        },
+        {
+          label: 'Tasa / 100M km',
+          value: `${formatNumber(selectedState.manualDeathsPer100MKm, 2)} (EE. UU.: 0,74)`,
+        },
+      ],
+    };
+  }, [metric, mode, selectedState, totalSgoNational]);
+
+  const detailedStateCardData = useMemo(() => {
+    if (!selectedState || viewMode !== 'detailed') return null;
 
     if (mode === 'autopilot') {
       const sharePct = (selectedState.sgoTotal / totalSgoNational) * 100;
@@ -171,17 +284,425 @@ export const MapOverlayHUD: React.FC<MapOverlayHUDProps> = ({
           label: 'Tasa por distancia',
           value: `${formatNumber(selectedState.manualDeathsPer100MKm, 2)} / 100M km (EE. UU.: 0,74)`,
         },
-        {
-          label: 'Población',
-          value: formatNumber(selectedState.manualPopulation),
-        },
-        {
-          label: 'Tránsito total (5 años)',
-          value: `${formatNumber(selectedState.manualVmtMillionsKm, 0)} M km`,
-        },
       ],
     };
-  }, [mode, selectedState, totalSgoNational]);
+  }, [mode, selectedState, totalSgoNational, viewMode]);
+
+  const panelKey = currentStep
+    ? `${viewMode}-step-${currentStep.id}`
+    : selectedState && stateCardData
+    ? `${viewMode}-state-${selectedState.code}-${selectedHub?.id ?? 'none'}-${mode}-${metric}`
+    : `${viewMode}-freeroam`;
+
+  const ariaLabel = currentStep
+    ? `Paso ${currentStep.id} de ${steps.length}`
+    : selectedState
+    ? `Estadísticas de ${selectedState.name}`
+    : 'Modo libre';
+
+  return (
+    <section
+      className="state-detail-card story-card is-fixed-card"
+      aria-label={ariaLabel}
+    >
+      <AnimatePresence mode="wait" initial={false} custom={direction}>
+        <motion.div
+          key={panelKey}
+          custom={direction}
+          variants={STEP_SLIDE_VARIANTS}
+          initial="enter"
+          animate="center"
+          exit="exit"
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+          className="story-animated-body"
+        >
+          {viewMode === 'detailed' ? (
+            currentStep ? (
+              <>
+                <h2 className="story-title">{currentStep.title}</h2>
+                <p className="story-lead">{currentStep.lead}</p>
+
+                {currentStep.stats.length > 0 && (
+                  <div className="story-stats-list">
+                    {currentStep.stats.map((st) => (
+                      <div className="story-stat-row" key={st.label}>
+                        <strong
+                          className="story-stat-val mono"
+                          style={
+                            st.accent === 'fatality'
+                              ? { color: 'var(--fatality)' }
+                              : st.accent === 'autopilot'
+                              ? { color: 'var(--autopilot)' }
+                              : undefined
+                          }
+                        >
+                          {st.value}
+                        </strong>
+                        <span className="story-stat-label">{st.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {currentStep.compareColumns && (
+                  <div className="story-compare-grid">
+                    {[currentStep.compareColumns.left, currentStep.compareColumns.right].map(
+                      (col) => (
+                        <div className={`story-compare-col tone-${col.tone}`} key={col.title}>
+                          <div className="story-compare-head">
+                            <strong>{col.title}</strong>
+                            <span className="story-compare-badge mono">{col.badge}</span>
+                          </div>
+                          <ul className="story-compare-list">
+                            {col.bullets.map((b) => (
+                              <li key={b}>{b}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )
+                    )}
+                  </div>
+                )}
+
+                {currentStep.showFailureBars && (
+                  <div className="story-failures-block">
+                    <div className="ea-pattern-list">
+                      {NHTSA_EA22002.patterns.map((p) => (
+                        <div className="ea-pattern-item" key={p.label}>
+                          <div className="ea-pattern-head">
+                            <span>{p.label}</span>
+                            <strong className="mono">{p.count}</strong>
+                          </div>
+                          <div className="bar-track" aria-hidden="true">
+                            <div
+                              className="bar-fill mode-autopilot"
+                              style={{
+                                width: `${Math.round((p.count / NHTSA_EA22002.analyzed) * 100)}%`,
+                              }}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    {currentStep.failureFootnote && (
+                      <div className="story-failure-chips">
+                        {currentStep.failureFootnote.map((item) => (
+                          <span className="story-failure-chip" key={item}>
+                            {item}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="story-takeaway">{currentStep.takeaway}</div>
+              </>
+            ) : selectedState && detailedStateCardData ? (
+              <>
+                <div className="state-detail-header">
+                  <div className="state-title-wrap">
+                    <h2 className="state-detail-title">
+                      {selectedHub ? `${selectedHub.name}, ${selectedState.name}` : selectedState.name}
+                    </h2>
+                  </div>
+                  <div className="state-header-actions">
+                    <button
+                      type="button"
+                      className="state-close-btn"
+                      onClick={onPrevState}
+                      title="Estado anterior (←)"
+                      aria-label="Estado anterior"
+                    >
+                      <ChevronLeft size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      className="state-close-btn"
+                      onClick={onNextState}
+                      title="Estado siguiente (→)"
+                      aria-label="Estado siguiente"
+                    >
+                      <ChevronRight size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      className="state-close-btn"
+                      onClick={onClearSelection}
+                      title="Volver a todo el país (Esc)"
+                      aria-label="Cerrar vista de estado y volver a todo el país"
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="state-pills-row">
+                  <div className={`state-mode-pill mode-${mode}`}>
+                    <span className={`dot dot-${mode}`} />
+                    {MODE_LABELS[mode]}
+                  </div>
+                  <span className="state-source-badge mono">{detailedStateCardData.sourceLabel}</span>
+                </div>
+
+                {selectedHub && (
+                  <div
+                    className={`hub-case-box ${
+                      selectedHub.kind === 'case_study' ? 'is-case-study' : ''
+                    }`}
+                  >
+                    {selectedHub.caseBadge && (
+                      <span className="hub-case-badge mono">{selectedHub.caseBadge}</span>
+                    )}
+                    <div className="hub-case-headline">{selectedHub.headline}</div>
+                    <div className="hub-case-metric">{selectedHub.metricLabel}</div>
+                    <p className="hub-case-detail">{selectedHub.detail}</p>
+                    {selectedHub.caseFacts && selectedHub.caseFacts.length > 0 && (
+                      <div className="hub-case-facts">
+                        {selectedHub.caseFacts.map((fact) => (
+                          <div className="hub-case-fact-row" key={fact.label}>
+                            <span>{fact.label}</span>
+                            <strong
+                              className="mono"
+                              style={
+                                fact.accent === 'fatality'
+                                  ? { color: 'var(--fatality)' }
+                                  : undefined
+                              }
+                            >
+                              {fact.value}
+                            </strong>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="state-stat-list">
+                  {detailedStateCardData.rows.map((row) => (
+                    <div className="state-stat-row" key={row.label}>
+                      <span className="state-stat-label">
+                        {row.dotClass && <span className={`dot ${row.dotClass}`} />}
+                        {row.label}
+                      </span>
+                      <span
+                        className="state-stat-value mono"
+                        style={row.color ? { color: row.color } : undefined}
+                      >
+                        {row.value}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <p className="state-source-note">{detailedStateCardData.footnote}</p>
+
+                <button
+                  type="button"
+                  className="back-to-story-link"
+                  onClick={() => onSelectStep(1)}
+                >
+                  Volver al recorrido guiado →
+                </button>
+              </>
+            ) : (
+              <div className="freeroam-center-state">
+                <strong>Modo libre</strong>
+                <span>Hacé clic en cualquier estado o pin para ver sus datos reales (2021–2025).</span>
+                <button
+                  type="button"
+                  className="back-to-story-link"
+                  onClick={() => onSelectStep(1)}
+                >
+                  Volver al recorrido guiado →
+                </button>
+              </div>
+            )
+          ) : currentStep ? (
+            <>
+              <h2 className="story-title">{currentStep.title}</h2>
+
+              {currentStep.heroStat && (
+                <div
+                  className={`story-hero-kpi is-dominant tone-${
+                    currentStep.heroStat.accent ?? 'autopilot'
+                  } ${currentStep.showFailureBars ? 'is-compact-hero' : ''}`}
+                >
+                  <strong
+                    className={`story-hero-val mono ${getHeroSizeClass(
+                      currentStep.heroStat.value
+                    )}`}
+                    style={{ color: getAccentColor(currentStep.heroStat.accent) }}
+                  >
+                    {currentStep.heroStat.value}
+                  </strong>
+                  <span className="story-hero-label">{currentStep.heroStat.label}</span>
+                </div>
+              )}
+
+              {currentStep.compareColumns && (
+                <div className="story-compare-grid is-dominant">
+                  {[currentStep.compareColumns.left, currentStep.compareColumns.right].map(
+                    (col) => (
+                      <div className={`story-compare-col tone-${col.tone}`} key={col.title}>
+                        <div className="story-compare-head">
+                          <strong>{col.title}</strong>
+                          <span className="story-compare-badge mono">{col.badge}</span>
+                        </div>
+                        {col.heroValue && (
+                          <div className="story-compare-hero">
+                            <strong
+                              className="mono"
+                              style={{
+                                color:
+                                  col.tone === 'fatality'
+                                    ? 'var(--fatality)'
+                                    : 'var(--autopilot)',
+                              }}
+                            >
+                              {col.heroValue}
+                            </strong>
+                            {col.heroLabel && <span>{col.heroLabel}</span>}
+                          </div>
+                        )}
+                        <ul className="story-compare-list">
+                          {col.bullets.map((b) => (
+                            <li key={b}>{b}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )
+                  )}
+                </div>
+              )}
+
+              {currentStep.showFailureBars && (
+                <div className="story-failures-block">
+                  <div className="ea-pattern-list">
+                    {NHTSA_EA22002.patterns.map((p) => (
+                      <div className="ea-pattern-item" key={p.label}>
+                        <div className="ea-pattern-head">
+                          <span>{p.label}</span>
+                          <strong className="mono">{p.count}</strong>
+                        </div>
+                        <div className="bar-track" aria-hidden="true">
+                          <div
+                            className="bar-fill mode-autopilot"
+                            style={{
+                              width: `${Math.round((p.count / NHTSA_EA22002.analyzed) * 100)}%`,
+                            }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          ) : selectedState && stateCardData ? (
+            <>
+              <div className="state-detail-header">
+                <div className="state-title-wrap">
+                  <h2 className="state-detail-title">
+                    {selectedHub
+                      ? `${selectedHub.name}, ${selectedState.name}`
+                      : selectedState.name}
+                  </h2>
+                </div>
+                <div className="state-header-actions">
+                  <button
+                    type="button"
+                    className="state-close-btn"
+                    onClick={onPrevState}
+                    title="Estado anterior (←)"
+                    aria-label="Estado anterior"
+                  >
+                    <ChevronLeft size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    className="state-close-btn"
+                    onClick={onNextState}
+                    title="Estado siguiente (→)"
+                    aria-label="Estado siguiente"
+                  >
+                    <ChevronRight size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    className="state-close-btn"
+                    onClick={onClearSelection}
+                    title="Volver a todo el país (Esc)"
+                    aria-label="Cerrar vista de estado y volver a todo el país"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              </div>
+
+              <div className={`story-hero-kpi is-dominant tone-${stateCardData.heroAccent}`}>
+                <strong
+                  className={`story-hero-val mono ${getHeroSizeClass(
+                    stateCardData.heroValue
+                  )}`}
+                  style={{ color: getAccentColor(stateCardData.heroAccent) }}
+                >
+                  {stateCardData.heroValue}
+                </strong>
+                <span className="story-hero-label">
+                  {stateCardData.heroLabel} · {stateCardData.heroBadge}
+                </span>
+              </div>
+            </>
+          ) : (
+            <div className="freeroam-center-state">
+              <strong>Modo libre</strong>
+              <span>Hacé clic en cualquier estado o pin del mapa para ver sus datos.</span>
+              <button
+                type="button"
+                className="back-to-story-link"
+                onClick={() => onSelectStep(1)}
+              >
+                Volver al recorrido guiado →
+              </button>
+            </div>
+          )}
+        </motion.div>
+      </AnimatePresence>
+    </section>
+  );
+};
+
+export const MapOverlayHUD: React.FC<MapOverlayHUDProps> = ({
+  dataset,
+  metric,
+  mode,
+  viewMode,
+  activeStep,
+  showSourcesDrawer,
+  tooltip,
+  selectedTooltip,
+  showRoutes,
+  showPoints,
+  onChangeMetric,
+  onChangeViewMode,
+  onToggleRoutes,
+  onTogglePoints,
+  onOpenSources,
+  onCloseSources,
+  onSelectStep,
+}) => {
+  const steps = getStorySteps(viewMode);
+  const allSources = useMemo(
+    () =>
+      [...EXTRA_SOURCES, ...dataset.sources].filter(
+        (src) =>
+          !src.id.toLowerCase().includes('ansv') &&
+          !src.id.toLowerCase().includes('argentina')
+      ),
+    [dataset.sources]
+  );
 
   return (
     <>
@@ -230,6 +751,25 @@ export const MapOverlayHUD: React.FC<MapOverlayHUDProps> = ({
       </div>
 
       <div className="top-right-controls">
+        <div className="control-pill" role="group" aria-label="Modo de vista">
+          <button
+            type="button"
+            className={`seg-btn ${viewMode === 'summary' ? 'active' : ''}`}
+            onClick={() => onChangeViewMode('summary')}
+            title="Vista resumida (ideal para proyectar)"
+          >
+            Resumida
+          </button>
+          <button
+            type="button"
+            className={`seg-btn ${viewMode === 'detailed' ? 'active' : ''}`}
+            onClick={() => onChangeViewMode('detailed')}
+            title="Vista detallada (todos los datos y explicaciones)"
+          >
+            Detallada
+          </button>
+        </div>
+
         <button
           type="button"
           className="chip-btn"
@@ -239,254 +779,6 @@ export const MapOverlayHUD: React.FC<MapOverlayHUDProps> = ({
           <BookOpen size={14} />
           Fuentes y datos
         </button>
-      </div>
-
-      <div className="left-detail-stack">
-        {currentStep ? (
-          <section
-            className="state-detail-card story-card"
-            aria-label={`Paso ${currentStep.id} de ${STORY_STEPS.length}`}
-          >
-            <div className="state-detail-header">
-              <div className="story-header-meta">
-                <span className="story-step-kicker mono">
-                  Paso {currentStep.id}/{STORY_STEPS.length}
-                </span>
-                <span className="story-quality-tag">{currentStep.qualityTag}</span>
-              </div>
-              <button
-                type="button"
-                className="state-close-btn"
-                onClick={() => onSelectStep(null)}
-                title="Cerrar guía y explorar libremente"
-                aria-label="Cerrar guía y explorar libremente"
-              >
-                <X size={14} />
-              </button>
-            </div>
-
-            <h2 className="story-title">{currentStep.title}</h2>
-            <p className="story-lead">{currentStep.lead}</p>
-
-            {currentStep.stats.length > 0 && (
-              <div className="story-stats-list">
-                {currentStep.stats.map((st) => (
-                  <div className="story-stat-row" key={st.label}>
-                    <strong
-                      className="story-stat-val mono"
-                      style={
-                        st.accent === 'fatality'
-                          ? { color: 'var(--fatality)' }
-                          : st.accent === 'autopilot'
-                          ? { color: 'var(--autopilot)' }
-                          : undefined
-                      }
-                    >
-                      {st.value}
-                    </strong>
-                    <span className="story-stat-label">{st.label}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {currentStep.compareColumns && (
-              <div className="story-compare-grid">
-                {[currentStep.compareColumns.left, currentStep.compareColumns.right].map(
-                  (col) => (
-                    <div className={`story-compare-col tone-${col.tone}`} key={col.title}>
-                      <div className="story-compare-head">
-                        <strong>{col.title}</strong>
-                        <span className="story-compare-badge mono">{col.badge}</span>
-                      </div>
-                      <ul className="story-compare-list">
-                        {col.bullets.map((b) => (
-                          <li key={b}>{b}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )
-                )}
-              </div>
-            )}
-
-            {currentStep.showFailureBars && (
-              <div className="story-failures-block">
-                <div className="ea-pattern-list">
-                  {NHTSA_EA22002.patterns.map((p) => (
-                    <div className="ea-pattern-item" key={p.label}>
-                      <div className="ea-pattern-head">
-                        <span>{p.label}</span>
-                        <strong className="mono">{p.count}</strong>
-                      </div>
-                      <div className="bar-track" aria-hidden="true">
-                        <div
-                          className="bar-fill mode-autopilot"
-                          style={{
-                            width: `${Math.round((p.count / NHTSA_EA22002.analyzed) * 100)}%`,
-                          }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                {currentStep.failureFootnote && (
-                  <div className="story-failure-chips">
-                    {currentStep.failureFootnote.map((item) => (
-                      <span className="story-failure-chip" key={item}>
-                        {item}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-
-            <div className="story-takeaway">{currentStep.takeaway}</div>
-
-            <div className="story-nav-footer">
-              <button
-                type="button"
-                className="story-nav-btn"
-                disabled={currentStep.id === 1}
-                onClick={() => onSelectStep(Math.max(1, currentStep.id - 1))}
-              >
-                <ArrowLeft size={14} />
-                Anterior
-              </button>
-              {currentStep.id < STORY_STEPS.length ? (
-                <button
-                  type="button"
-                  className="story-nav-btn is-primary"
-                  onClick={() => onSelectStep(currentStep.id + 1)}
-                >
-                  Siguiente
-                  <ArrowRight size={14} />
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="story-nav-btn is-primary"
-                  onClick={() => onSelectStep(1)}
-                >
-                  Volver al inicio
-                </button>
-              )}
-            </div>
-          </section>
-        ) : selectedState && stateCardData ? (
-            <section className="state-detail-card" aria-label={`Estadísticas de ${selectedState.name}`}>
-              <div className="state-detail-header">
-                <div className="state-title-wrap">
-                  <h2 className="state-detail-title">
-                    {selectedHub ? `${selectedHub.name}, ${selectedState.name}` : selectedState.name}
-                  </h2>
-                </div>
-                <div className="state-header-actions">
-                  <button
-                    type="button"
-                    className="state-close-btn"
-                    onClick={onPrevState}
-                    title="Estado anterior (←)"
-                    aria-label="Estado anterior"
-                  >
-                    <ChevronLeft size={14} />
-                  </button>
-                  <button
-                    type="button"
-                    className="state-close-btn"
-                    onClick={onNextState}
-                    title="Estado siguiente (→)"
-                    aria-label="Estado siguiente"
-                  >
-                    <ChevronRight size={14} />
-                  </button>
-                  <button
-                    type="button"
-                    className="state-close-btn"
-                    onClick={onClearSelection}
-                    title="Volver a todo el país (Esc)"
-                    aria-label="Cerrar vista de estado y volver a todo el país"
-                  >
-                    <X size={14} />
-                  </button>
-                </div>
-              </div>
-
-              <div className="state-pills-row">
-                <div className={`state-mode-pill mode-${mode}`}>
-                  <span className={`dot dot-${mode}`} />
-                  {MODE_LABELS[mode]}
-                </div>
-                <span className="state-source-badge mono">{stateCardData.sourceLabel}</span>
-              </div>
-
-              {selectedHub && (
-                <div
-                  className={`hub-case-box ${
-                    selectedHub.kind === 'case_study' ? 'is-case-study' : ''
-                  }`}
-                >
-                  {selectedHub.caseBadge && (
-                    <span className="hub-case-badge mono">{selectedHub.caseBadge}</span>
-                  )}
-                  <div className="hub-case-headline">{selectedHub.headline}</div>
-                  <div className="hub-case-metric">{selectedHub.metricLabel}</div>
-                  <p className="hub-case-detail">{selectedHub.detail}</p>
-                  {selectedHub.caseFacts && selectedHub.caseFacts.length > 0 && (
-                    <div className="hub-case-facts">
-                      {selectedHub.caseFacts.map((fact) => (
-                        <div className="hub-case-fact-row" key={fact.label}>
-                          <span>{fact.label}</span>
-                          <strong
-                            className="mono"
-                            style={
-                              fact.accent === 'fatality'
-                                ? { color: 'var(--fatality)' }
-                                : undefined
-                            }
-                          >
-                            {fact.value}
-                          </strong>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              <div className="state-stat-list">
-                {stateCardData.rows.map((row) => (
-                  <div className="state-stat-row" key={row.label}>
-                    <span className="state-stat-label">
-                      {row.dotClass && <span className={`dot ${row.dotClass}`} />}
-                      {row.label}
-                    </span>
-                    <span
-                      className="state-stat-value mono"
-                      style={row.color ? { color: row.color } : undefined}
-                    >
-                      {row.value}
-                    </span>
-                  </div>
-                ))}
-              </div>
-
-              <p className="state-source-note">{stateCardData.footnote}</p>
-
-              <button
-                type="button"
-                className="back-to-story-link"
-                onClick={() => onSelectStep(1)}
-              >
-                Volver al recorrido guiado →
-              </button>
-            </section>
-          ) : (
-            <div className="freeroam-hint-pill">
-              <strong>Modo libre</strong> · Hacé clic en cualquier estado o pin para ver sus datos reales (2021–2025)
-            </div>
-          )}
       </div>
 
       {selectedTooltip && (
@@ -517,7 +809,7 @@ export const MapOverlayHUD: React.FC<MapOverlayHUDProps> = ({
 
       <div className="presentation-dock" aria-label="Modo de navegación">
         <div className="presentation-stepper">
-          {STORY_STEPS.map((step) => (
+          {steps.map((step) => (
             <button
               key={step.id}
               type="button"

@@ -266,7 +266,7 @@ interface CameraAndPickerProps {
   onSelectedTooltipChange: (info: HoveredTooltipInfo | null) => void;
 }
 
-const NATIONAL_TARGET: [number, number, number] = [1.15, 0, 0.25];
+const NATIONAL_TARGET: [number, number, number] = [-2.5, 0, 0.2];
 const NATIONAL_DIST = 18;
 const PERSP_FOV = 36;
 const CAM_NEAR = 0.5;
@@ -385,11 +385,11 @@ const CameraAndPicker: React.FC<CameraAndPickerProps> = ({
 
   useEffect(() => {
     if (camRef.current) {
-      camRef.current.position.set(1.15, NATIONAL_DIST, 0.52);
+      camRef.current.position.set(-2.5, NATIONAL_DIST, 0.47);
       camRef.current.lookAt(...NATIONAL_TARGET);
     }
     if (keyLightRef.current) {
-      keyLightRef.current.position.set(1.15, 24, 0.25);
+      keyLightRef.current.position.set(-2.5, 24, 0.2);
       keyLightRef.current.intensity = 0.85;
     }
     if (ambientRef.current) {
@@ -449,7 +449,7 @@ const CameraAndPicker: React.FC<CameraAndPickerProps> = ({
 
     if (camRef.current) {
       const aspect = Math.max(0.5, size.width / Math.max(1, size.height));
-      const halfHOrtho = Math.max(5.6, 8.7 / aspect);
+      const halfHOrtho = Math.max(6.0, 10.4 / aspect);
       const halfHPersp = dist * Math.tan(THREE.MathUtils.degToRad(PERSP_FOV / 2));
       const halfH = THREE.MathUtils.lerp(halfHOrtho, halfHPersp, b);
       const halfW = halfH * aspect;
@@ -549,9 +549,9 @@ const CameraAndPicker: React.FC<CameraAndPickerProps> = ({
 
     if (keyLightRef.current) {
       keyLightRef.current.position.set(
-        THREE.MathUtils.lerp(1.15, 9, b),
+        THREE.MathUtils.lerp(-2.5, 9, b),
         THREE.MathUtils.lerp(24, 13.5, b),
-        THREE.MathUtils.lerp(0.25, 8, b)
+        THREE.MathUtils.lerp(0.2, 8, b)
       );
       keyLightRef.current.intensity = THREE.MathUtils.lerp(0.85, 1.38, b);
     }
@@ -705,7 +705,7 @@ export const USMap3D: React.FC<USMap3DProps> = ({
       return getCameraTargetForState(cx, cz, selectedState);
     }
     return {
-      position: [1.15, NATIONAL_DIST, 0.52] as [number, number, number],
+      position: [-2.5, NATIONAL_DIST, 0.47] as [number, number, number],
       target: NATIONAL_TARGET,
     };
   }, [selectedState, selectedHub, centroidMap]);
