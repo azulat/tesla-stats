@@ -7,7 +7,10 @@ import type {
   StateMetrics,
   TransportMode,
 } from '../types/safety';
-import { AUTOPILOT_SCENARIOS } from '../data/reliabilityEvidence';
+import {
+  AUTOPILOT_SCENARIOS,
+  HUMAN_MINOR_CRASHES_PER_100M_KM,
+} from '../data/reliabilityEvidence';
 import { formatNumber, formatPerMillionKmValue } from '../utils/formatters';
 import { CarModel3D } from './cars/CarModel3D';
 
@@ -44,12 +47,14 @@ export const ComparisonBlocks: React.FC<ComparisonBlocksProps> = ({
     maxStateSgoTotal,
     maxStateSgoFatalities,
     maxStateDeathsPer100k,
+    maxStateManualDeaths,
     totalSgoNational,
   } = useMemo(() => {
     let vmt = 0;
     let maxSgo = 1;
     let maxSgoFat = 1;
     let maxPopRate = 1;
+    let maxManualDeaths = 1;
     let totalSgo = 0;
     for (const st of Object.values(dataset.states)) {
       vmt += st.manualVmtMillionsKm;
@@ -57,17 +62,22 @@ export const ComparisonBlocks: React.FC<ComparisonBlocksProps> = ({
       if (st.sgoTotal > maxSgo) maxSgo = st.sgoTotal;
       if (st.sgoFatalities > maxSgoFat) maxSgoFat = st.sgoFatalities;
       if (st.manualDeathsPer100kPop > maxPopRate) maxPopRate = st.manualDeathsPer100kPop;
+      if (st.manualDeaths > maxManualDeaths) maxManualDeaths = st.manualDeaths;
     }
     return {
       totalUsVmtKm: vmt,
       maxStateSgoTotal: maxSgo,
       maxStateSgoFatalities: maxSgoFat,
       maxStateDeathsPer100k: maxPopRate,
+      maxStateManualDeaths: maxManualDeaths,
       totalSgoNational: Math.max(1, totalSgo),
     };
   }, [dataset.states]);
 
-  const manualCrashRate = nb.manual.crashesPer100MKm;
+  const manualCrashRate =
+    scenario === 'city_robotaxi'
+      ? HUMAN_MINOR_CRASHES_PER_100M_KM
+      : nb.manual.crashesPer100MKm;
   const manualFatalRate = nb.manual.fatalitiesPer100MKm;
   const autoCrashRate = activeScenario.crashesPer100MKm;
   const autoFatalRate = activeScenario.fatalitiesPer100MKm;
@@ -107,10 +117,10 @@ export const ComparisonBlocks: React.FC<ComparisonBlocksProps> = ({
           ? Math.max(8, (selectedState.sgoFatalities / maxStateSgoFatalities) * 100)
           : 0;
 
-      const manualBarPct = Math.max(
-        8,
-        (selectedState.manualDeathsPer100kPop / maxStateDeathsPer100k) * 100
-      );
+      const manualBarPct =
+        metric === 'fatalities'
+          ? Math.max(8, (selectedState.manualDeaths / maxStateManualDeaths) * 100)
+          : Math.max(8, (selectedState.manualDeathsPer100kPop / maxStateDeathsPer100k) * 100);
 
       return [
         {
@@ -146,18 +156,29 @@ export const ComparisonBlocks: React.FC<ComparisonBlocksProps> = ({
           key: 'manual' as TransportMode,
           label: 'Auto manual',
           scope: selectedState.name,
-          barLabel: 'Muertes / 100k hab.',
-          barValue: formatNumber(selectedState.manualDeathsPer100kPop, 1),
+          barLabel:
+            metric === 'fatalities' ? 'Fallecidos (2021–2025)' : 'Muertes / 100k hab.',
+          barValue:
+            metric === 'fatalities'
+              ? formatNumber(selectedState.manualDeaths)
+              : formatNumber(selectedState.manualDeathsPer100kPop, 1),
           barPct: manualBarPct,
           barFillClass: metric === 'fatalities' ? 'mode-fatality' : 'mode-manual',
           barColor: metric === 'fatalities' ? 'var(--fatality)' : 'var(--manual)',
           badge: popBadge,
           badgeTone: (popDiff > 0 ? 'fatality' : 'autopilot') as 'fatality' | 'autopilot',
-          totalLabel: 'Fallecidos (2021–2025)',
-          totalValue: `${formatNumber(selectedState.manualDeaths)} (~${formatNumber(
-            Math.round(selectedState.manualDeaths / 5)
-          )}/año)`,
-          sourceCaption: 'Registro federal IIHS / NHTSA 2021–2025',
+          totalLabel:
+            metric === 'fatalities' ? 'Muertes / 100k hab.' : 'Fallecidos (2021–2025)',
+          totalValue:
+            metric === 'fatalities'
+              ? `${formatNumber(selectedState.manualDeathsPer100kPop, 1)} / 100k hab.`
+              : `${formatNumber(selectedState.manualDeaths)} (~${formatNumber(
+                  Math.round(selectedState.manualDeaths / 5)
+                )}/año)`,
+          sourceCaption:
+            metric === 'fatalities'
+              ? 'Registro federal IIHS / NHTSA 2021–2025'
+              : 'Registro IIHS / NHTSA 2021–2025 · sin choques leves por estado',
         },
       ];
     }
@@ -198,7 +219,7 @@ export const ComparisonBlocks: React.FC<ComparisonBlocksProps> = ({
         sourceCaption:
           scenario === 'highway'
             ? 'Tesla Q3 2025 · solo choques con airbag (autopista)'
-            : 'Reportes federales NHTSA 2025–2026 · todos los choques (ciudad)',
+            : 'NHTSA SGO jun. 2025 – ene. 2026 · todos los choques (ciudad)',
       },
       {
         key: 'manual' as TransportMode,
@@ -219,12 +240,23 @@ export const ComparisonBlocks: React.FC<ComparisonBlocksProps> = ({
         badge: null,
         badgeTone: 'autopilot' as const,
         totalLabel:
-          metric === 'crashes' ? 'Choques totales' : 'Fallecidos totales',
+          metric === 'fatalities'
+            ? 'Fallecidos totales'
+            : scenario === 'city_robotaxi'
+            ? 'Referencia humana'
+            : 'Choques totales',
         totalValue:
-          metric === 'crashes'
-            ? `~${formatNumber(manualTotalCrashes / 1_000_000, 1)} M`
-            : formatNumber(manualTotalFatalities),
-        sourceCaption: 'Registro federal NHTSA 2021–2025 · todos los caminos EE. UU.',
+          metric === 'fatalities'
+            ? formatNumber(manualTotalFatalities)
+            : scenario === 'city_robotaxi'
+            ? '1 cada 369.000 km'
+            : `~${formatNumber(manualTotalCrashes / 1_000_000, 1)} M`,
+        sourceCaption:
+          metric === 'fatalities'
+            ? 'Registro federal NHTSA 2021–2025 · todos los caminos EE. UU.'
+            : scenario === 'city_robotaxi'
+            ? 'Tesla / NHTSA · choques leves incluidos (229k mi)'
+            : 'NHTSA / Tesla · choques graves / airbag (todos los caminos)',
       },
     ];
   }, [
@@ -234,6 +266,7 @@ export const ComparisonBlocks: React.FC<ComparisonBlocksProps> = ({
     maxStateSgoTotal,
     maxStateSgoFatalities,
     maxStateDeathsPer100k,
+    maxStateManualDeaths,
     activeScenario,
     autoCrashRate,
     autoFatalRate,
