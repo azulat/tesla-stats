@@ -34,6 +34,15 @@ export interface HoveredTooltipInfo {
   y: number;
 }
 
+export interface StatePolygon2D {
+  code: string;
+  rings: [number, number][][];
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+}
+
 interface USMap3DProps {
   dataset: SafetyDataset;
   hubs: CityHub[];
@@ -642,6 +651,32 @@ export const USMap3D: React.FC<USMap3DProps> = ({
     return map;
   }, [statesGeo]);
 
+  const statePolygons = useMemo<StatePolygon2D[]>(() => {
+    return statesGeo.map((item) => {
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minZ = Infinity;
+      let maxZ = -Infinity;
+      const rings: [number, number][][] = item.rings.map((ring) =>
+        ring.map(([wx, , wz]) => {
+          if (wx < minX) minX = wx;
+          if (wx > maxX) maxX = wx;
+          if (wz < minZ) minZ = wz;
+          if (wz > maxZ) maxZ = wz;
+          return [wx, wz];
+        })
+      );
+      return {
+        code: item.code,
+        rings,
+        minX,
+        maxX,
+        minZ,
+        maxZ,
+      };
+    });
+  }, [statesGeo]);
+
   const { maxSgoAdas, maxSgoAds, maxSgoFatalities } = useMemo(() => {
     let mAdas = 1;
     let mAds = 1;
@@ -654,10 +689,9 @@ export const USMap3D: React.FC<USMap3DProps> = ({
     return { maxSgoAdas: mAdas, maxSgoAds: mAds, maxSgoFatalities: mf };
   }, [dataset.states]);
 
-  const { stateHeights, stateColors, maxHeight } = useMemo(() => {
+  const { stateHeights, stateColors } = useMemo(() => {
     const heights: Record<string, number> = {};
     const colors: Record<string, THREE.Color> = {};
-    let highest = 0.2;
 
     for (const item of statesGeo) {
       const st = dataset.states[item.code];
@@ -674,12 +708,11 @@ export const USMap3D: React.FC<USMap3DProps> = ({
       const isHovered = hoveredCode === item.code;
       const h = 0.12 + intensity * 0.96 + (isSelected ? 0.16 : isHovered ? 0.08 : 0);
       heights[item.code] = h;
-      if (h > highest) highest = h;
 
       colors[item.code] = getStateRampColor(intensity, mode, new THREE.Color());
     }
 
-    return { stateHeights: heights, stateColors: colors, maxHeight: highest };
+    return { stateHeights: heights, stateColors: colors };
   }, [
     statesGeo,
     dataset.states,
@@ -750,7 +783,8 @@ export const USMap3D: React.FC<USMap3DProps> = ({
         <CorridorRoutes3D
           visible={showRoutes}
           mode={mode}
-          maxStateHeight={maxHeight}
+          stateHeights={stateHeights}
+          statePolygons={statePolygons}
           selectedCorridorId={selectedCorridorId}
           onSelectCorridor={onSelectCorridor}
         />
