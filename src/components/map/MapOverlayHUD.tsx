@@ -192,15 +192,14 @@ export const LeftNarrativePanel: React.FC<LeftNarrativePanelProps> = ({
         : `${formatNumber(popDiff, 1)} vs EE. UU. (11,5)`;
 
     return {
-      heroValue: `${formatNumber(selectedState.manualDeathsPer100kPop, 1)}`,
-      heroLabel: 'Muertes / 100k hab. (IIHS / FARS)',
+      heroValue: formatNumber(selectedState.manualDeaths),
+      heroLabel: 'Fallecidos reportados (IIHS / FARS 2021–2025)',
       heroAccent: (popDiff > 0 ? 'fatality' : 'manual') as 'fatality' | 'manual',
       heroBadge: popBadge,
       rows: [
         {
-          label: 'Fallecidos (5 años)',
-          value: formatNumber(selectedState.manualDeaths),
-          color: 'var(--fatality)',
+          label: 'Muertes / 100k hab.',
+          value: `${formatNumber(selectedState.manualDeathsPer100kPop, 1)} (EE. UU.: 11,5)`,
         },
         {
           label: 'Promedio anual',
@@ -395,8 +394,6 @@ export const LeftNarrativePanel: React.FC<LeftNarrativePanelProps> = ({
                     )}
                   </div>
                 )}
-
-                <div className="story-takeaway">{currentStep.takeaway}</div>
               </>
             ) : selectedState && detailedStateCardData ? (
               <>
@@ -523,14 +520,27 @@ export const LeftNarrativePanel: React.FC<LeftNarrativePanelProps> = ({
             <>
               <h2 className="story-title">{currentStep.title}</h2>
 
-              {currentStep.heroStat && (
+              {currentStep.heroStat && currentStep.compareStat ? (
+                <div className="story-dual-hero">
+                  {[currentStep.heroStat, currentStep.compareStat].map((st) => (
+                    <div
+                      key={st.label}
+                      className={`story-hero-kpi is-dominant tone-${st.accent ?? 'autopilot'}`}
+                    >
+                      <strong
+                        className={`story-hero-val mono ${getHeroSizeClass(st.value)}`}
+                        style={{ color: getAccentColor(st.accent) }}
+                      >
+                        {st.value}
+                      </strong>
+                      <span className="story-hero-label">{st.label}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : currentStep.heroStat ? (
                 <div
                   className={`story-hero-kpi is-dominant tone-${
                     currentStep.heroStat.accent ?? 'autopilot'
-                  } ${
-                    currentStep.showFailureBars || currentStep.stats.length > 0
-                      ? 'is-compact-hero'
-                      : ''
                   }`}
                 >
                   <strong
@@ -543,7 +553,7 @@ export const LeftNarrativePanel: React.FC<LeftNarrativePanelProps> = ({
                   </strong>
                   <span className="story-hero-label">{currentStep.heroStat.label}</span>
                 </div>
-              )}
+              ) : null}
 
               {currentStep.stats.length > 0 && (
                 <div className="story-stats-list">
@@ -634,10 +644,6 @@ export const LeftNarrativePanel: React.FC<LeftNarrativePanelProps> = ({
                   )}
                 </div>
               )}
-
-              {currentStep.takeaway && (
-                <div className="story-takeaway">{currentStep.takeaway}</div>
-              )}
             </>
           ) : selectedState && stateCardData ? (
             <>
@@ -680,7 +686,9 @@ export const LeftNarrativePanel: React.FC<LeftNarrativePanelProps> = ({
                 </div>
               </div>
 
-              <div className={`story-hero-kpi is-dominant tone-${stateCardData.heroAccent}`}>
+              <div
+                className={`story-hero-kpi is-dominant is-compact-hero tone-${stateCardData.heroAccent}`}
+              >
                 <strong
                   className={`story-hero-val mono ${getHeroSizeClass(
                     stateCardData.heroValue
@@ -692,6 +700,20 @@ export const LeftNarrativePanel: React.FC<LeftNarrativePanelProps> = ({
                 <span className="story-hero-label">
                   {stateCardData.heroLabel} · {stateCardData.heroBadge}
                 </span>
+              </div>
+
+              <div className="story-stats-list">
+                {stateCardData.rows.map((row) => (
+                  <div className="story-stat-row is-compact" key={row.label}>
+                    <span className="story-stat-label">{row.label}</span>
+                    <strong
+                      className="story-stat-val mono"
+                      style={'color' in row && row.color ? { color: row.color } : undefined}
+                    >
+                      {row.value}
+                    </strong>
+                  </div>
+                ))}
               </div>
             </>
           ) : (

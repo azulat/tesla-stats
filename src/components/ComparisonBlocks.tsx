@@ -46,14 +46,12 @@ export const ComparisonBlocks: React.FC<ComparisonBlocksProps> = ({
     totalUsVmtKm,
     maxStateSgoTotal,
     maxStateSgoFatalities,
-    maxStateDeathsPer100k,
     maxStateManualDeaths,
     totalSgoNational,
   } = useMemo(() => {
     let vmt = 0;
     let maxSgo = 1;
     let maxSgoFat = 1;
-    let maxPopRate = 1;
     let maxManualDeaths = 1;
     let totalSgo = 0;
     for (const st of Object.values(dataset.states)) {
@@ -61,14 +59,12 @@ export const ComparisonBlocks: React.FC<ComparisonBlocksProps> = ({
       totalSgo += st.sgoTotal;
       if (st.sgoTotal > maxSgo) maxSgo = st.sgoTotal;
       if (st.sgoFatalities > maxSgoFat) maxSgoFat = st.sgoFatalities;
-      if (st.manualDeathsPer100kPop > maxPopRate) maxPopRate = st.manualDeathsPer100kPop;
       if (st.manualDeaths > maxManualDeaths) maxManualDeaths = st.manualDeaths;
     }
     return {
       totalUsVmtKm: vmt,
       maxStateSgoTotal: maxSgo,
       maxStateSgoFatalities: maxSgoFat,
-      maxStateDeathsPer100k: maxPopRate,
       maxStateManualDeaths: maxManualDeaths,
       totalSgoNational: Math.max(1, totalSgo),
     };
@@ -95,18 +91,18 @@ export const ComparisonBlocks: React.FC<ComparisonBlocksProps> = ({
       const stateSharePct = (selectedState.sgoTotal / totalSgoNational) * 100;
       const shareLabel =
         selectedState.sgoTotal === 0
-          ? '0% del país'
+          ? '0% país'
           : stateSharePct < 0.1
-          ? '<0,1% del país'
-          : `${formatNumber(stateSharePct, 1)}% del país`;
+          ? '<0,1% país'
+          : `${formatNumber(stateSharePct, 1)}% país`;
 
       const popDiff = selectedState.manualDeathsPer100kPop - US_AVG_DEATHS_PER_100K;
       const popBadge =
         Math.abs(popDiff) < 0.5
-          ? 'igual a EE. UU.'
+          ? '= EE. UU.'
           : popDiff > 0
-          ? `+${formatNumber(popDiff, 1)} vs EE. UU.`
-          : `${formatNumber(popDiff, 1)} vs EE. UU.`;
+          ? `+${formatNumber(popDiff, 1)} vs US`
+          : `${formatNumber(popDiff, 1)} vs US`;
 
       const autoBarPct =
         metric === 'crashes'
@@ -117,10 +113,10 @@ export const ComparisonBlocks: React.FC<ComparisonBlocksProps> = ({
           ? Math.max(8, (selectedState.sgoFatalities / maxStateSgoFatalities) * 100)
           : 0;
 
-      const manualBarPct =
-        metric === 'fatalities'
-          ? Math.max(8, (selectedState.manualDeaths / maxStateManualDeaths) * 100)
-          : Math.max(8, (selectedState.manualDeathsPer100kPop / maxStateDeathsPer100k) * 100);
+      const manualBarPct = Math.max(
+        8,
+        (selectedState.manualDeaths / maxStateManualDeaths) * 100
+      );
 
       return [
         {
@@ -156,29 +152,16 @@ export const ComparisonBlocks: React.FC<ComparisonBlocksProps> = ({
           key: 'manual' as TransportMode,
           label: 'Auto manual',
           scope: selectedState.name,
-          barLabel:
-            metric === 'fatalities' ? 'Fallecidos (2021–2025)' : 'Muertes / 100k hab.',
-          barValue:
-            metric === 'fatalities'
-              ? formatNumber(selectedState.manualDeaths)
-              : formatNumber(selectedState.manualDeathsPer100kPop, 1),
+          barLabel: 'Fallecidos (2021–2025)',
+          barValue: formatNumber(selectedState.manualDeaths),
           barPct: manualBarPct,
           barFillClass: metric === 'fatalities' ? 'mode-fatality' : 'mode-manual',
           barColor: metric === 'fatalities' ? 'var(--fatality)' : 'var(--manual)',
-          badge: popBadge,
+          badge: null,
           badgeTone: (popDiff > 0 ? 'fatality' : 'autopilot') as 'fatality' | 'autopilot',
-          totalLabel:
-            metric === 'fatalities' ? 'Muertes / 100k hab.' : 'Fallecidos (2021–2025)',
-          totalValue:
-            metric === 'fatalities'
-              ? `${formatNumber(selectedState.manualDeathsPer100kPop, 1)} / 100k hab.`
-              : `${formatNumber(selectedState.manualDeaths)} (~${formatNumber(
-                  Math.round(selectedState.manualDeaths / 5)
-                )}/año)`,
-          sourceCaption:
-            metric === 'fatalities'
-              ? 'Registro federal IIHS / NHTSA 2021–2025'
-              : 'Registro IIHS / NHTSA 2021–2025 · sin choques leves por estado',
+          totalLabel: 'Muertes / 100k hab.',
+          totalValue: `${formatNumber(selectedState.manualDeathsPer100kPop, 1)} / 100k (${popBadge})`,
+          sourceCaption: 'Registro federal IIHS / NHTSA 2021–2025',
         },
       ];
     }
@@ -265,7 +248,6 @@ export const ComparisonBlocks: React.FC<ComparisonBlocksProps> = ({
     totalSgoNational,
     maxStateSgoTotal,
     maxStateSgoFatalities,
-    maxStateDeathsPer100k,
     maxStateManualDeaths,
     activeScenario,
     autoCrashRate,

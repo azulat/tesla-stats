@@ -183,6 +183,12 @@ body,
   overflow: visible;
 }
 
+.left-detail-stack.is-centered-single {
+  bottom: var(--left-stack-bottom);
+  max-height: none;
+  justify-content: center;
+}
+
 .state-detail-card {
   pointer-events: auto;
   background: var(--surface);
@@ -595,7 +601,9 @@ body,
   flex-direction: column;
   justify-content: space-between;
   gap: 6px;
+  min-width: 0;
   min-height: 0;
+  overflow: hidden;
   transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -628,11 +636,28 @@ body,
 
 .comparison-tile-kpi {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 4px;
   flex-wrap: nowrap;
+  min-width: 0;
   min-height: 26px;
+  overflow: hidden;
+}
+
+.comparison-kpi-val {
+  flex-shrink: 0;
+}
+
+.comparison-tile-kpi .scenario-badge {
+  font-size: 0.64rem;
+  padding: 2px 5px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex-shrink: 1;
 }
 
 .comparison-tile-foot {
@@ -1597,6 +1622,30 @@ body,
   flex: 0 0 auto;
   padding: 7px 10px;
   gap: 1px;
+}
+
+.story-dual-hero {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.story-dual-hero .story-hero-kpi.is-dominant {
+  flex: 1;
+  padding: 10px 12px;
+  gap: 4px;
+}
+
+.story-dual-hero .story-hero-kpi.is-dominant .story-hero-val {
+  font-size: clamp(1.35rem, 2.7dvh, 1.95rem);
+  line-height: 1.04;
+}
+
+.story-dual-hero .story-hero-kpi.is-dominant .story-hero-label {
+  font-size: 0.76rem;
+  line-height: 1.25;
 }
 
 .story-hero-kpi.is-dominant .story-hero-val.size-xl {

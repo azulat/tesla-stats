@@ -251,17 +251,12 @@ export const STORY_STEPS_SUMMARY: StoryStep[] = [
       label: 'Robotaxi Austin · 14 choques en 1,3M km',
       accent: 'fatality',
     },
-    stats: [
-      {
-        value: '1 cada 10,2M km',
-        label: 'Autopilot autopista (solo airbag)',
-        accent: 'autopilot',
-      },
-      {
-        value: '1 cada 369.000 km',
-        label: 'Humano choques leves (~4× mejor)',
-      },
-    ],
+    compareStat: {
+      value: '1 cada 369.000 km',
+      label: 'Referencia humano · choques leves',
+      accent: 'autopilot',
+    },
+    stats: [],
     takeaway: 'Rendir bien en autopista no garantiza seguridad en ciudad.',
     mode: 'autopilot',
     metric: 'crashes',
@@ -286,10 +281,6 @@ export const STORY_STEPS_SUMMARY: StoryStep[] = [
     },
     stats: [],
     showFailureBars: true,
-    failureFootnote: [
-      '2,03M autos a revisión',
-      '+20 choques post-OTA',
-    ],
     takeaway: 'Un parche OTA no alcanza sin límites claros de uso.',
     mode: 'autopilot',
     metric: 'crashes',
@@ -360,8 +351,7 @@ export const STORY_STEPS_DETAILED: StoryStep[] = [
     lead: 'En autopista (Nivel 2, solo airbag) reporta pocos choques; en ciudad con Robotaxis piloto (todos los roces SGO) la frecuencia se invierte.',
     stats: [
       { value: '1 cada 92.000 km', label: 'Robotaxi Austin (14 choques en 1,3M km)', accent: 'fatality' },
-      { value: '1 cada 10,2M km', label: 'Autopilot autopista (solo airbag)', accent: 'autopilot' },
-      { value: '1 cada 369.000 km', label: 'Humano choques leves (~4× mejor)' },
+      { value: '1 cada 369.000 km', label: 'Referencia humano (choques leves)', accent: 'autopilot' },
     ],
     takeaway: 'Rendir bien en autopista no garantiza seguridad en ciudad.',
     mode: 'autopilot',
