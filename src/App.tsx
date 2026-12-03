@@ -3,6 +3,7 @@ import rawData from './data/safetyData.json';
 import type {
   AutopilotScenarioId,
   CityHub,
+  MapViewMode,
   MetricKey,
   PeriodId,
   SafetyDataset,
@@ -10,19 +11,21 @@ import type {
   TransportMode,
 } from './types/safety';
 import {
+  getStorySteps,
   HUB_ENRICHMENTS,
   KEY_LARGO_HUB,
-  STORY_STEPS,
+  STORY_STEPS_SUMMARY,
 } from './data/reliabilityEvidence';
 import { USMap3D, type HoveredTooltipInfo } from './components/map/USMap3D';
-import { MapOverlayHUD } from './components/map/MapOverlayHUD';
+import { LeftNarrativePanel, MapOverlayHUD } from './components/map/MapOverlayHUD';
 import { ComparisonBlocks } from './components/ComparisonBlocks';
 
 const dataset = rawData as unknown as SafetyDataset;
 const MODE_ORDER: TransportMode[] = ['autopilot', 'manual'];
-const INITIAL_STEP = STORY_STEPS[0];
+const INITIAL_STEP = STORY_STEPS_SUMMARY[0];
 
 export const App: React.FC = () => {
+  const [viewMode, setViewMode] = useState<MapViewMode>('summary');
   const [metric, setMetric] = useState<MetricKey>(INITIAL_STEP.metric);
   const [mode, setMode] = useState<TransportMode>(INITIAL_STEP.mode);
   const [scenario, setScenario] = useState<AutopilotScenarioId>(INITIAL_STEP.scenario);
@@ -62,15 +65,18 @@ export const App: React.FC = () => {
     setSelectedCorridorId(null);
   }, []);
 
+  const storySteps = useMemo(() => getStorySteps(viewMode), [viewMode]);
+
   const activateStep = useCallback(
-    (stepId: number | null) => {
+    (stepId: number | null, overrideViewMode?: MapViewMode) => {
       if (stepId === null) {
         setActiveStep(null);
         setPeriod('2021-2025');
         setSystemFilter('all');
         return;
       }
-      const step = STORY_STEPS.find((s) => s.id === stepId);
+      const steps = getStorySteps(overrideViewMode ?? viewMode);
+      const step = steps.find((s) => s.id === stepId);
       if (!step) return;
       setActiveStep(step.id);
       setMode(step.mode);
@@ -90,7 +96,21 @@ export const App: React.FC = () => {
         setSelectedStateCode(step.selectedState);
       }
     },
-    [allHubs]
+    [allHubs, viewMode]
+  );
+
+  const handleChangeViewMode = useCallback(
+    (nextMode: MapViewMode) => {
+      setViewMode(nextMode);
+      if (
+        nextMode === 'summary' &&
+        activeStep !== null &&
+        activeStep > STORY_STEPS_SUMMARY.length
+      ) {
+        activateStep(STORY_STEPS_SUMMARY.length, 'summary');
+      }
+    },
+    [activeStep, activateStep]
   );
 
   const stepState = useCallback(
@@ -124,19 +144,19 @@ export const App: React.FC = () => {
         setActiveStep(null);
         setPeriod('2021-2025');
         setSystemFilter('all');
-      } else if (e.key >= '1' && e.key <= String(STORY_STEPS.length)) {
+      } else if (e.key >= '1' && e.key <= String(storySteps.length)) {
         activateStep(Number(e.key));
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
         if (activeStep !== null) {
-          activateStep(activeStep < STORY_STEPS.length ? activeStep + 1 : 1);
+          activateStep(activeStep < storySteps.length ? activeStep + 1 : 1);
         } else {
           stepState(1);
         }
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
         if (activeStep !== null) {
-          activateStep(activeStep > 1 ? activeStep - 1 : STORY_STEPS.length);
+          activateStep(activeStep > 1 ? activeStep - 1 : storySteps.length);
         } else {
           stepState(-1);
         }
@@ -153,7 +173,7 @@ export const App: React.FC = () => {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activateStep, activeStep, clearSelection, showSourcesDrawer, stepState]);
+  }, [activateStep, activeStep, clearSelection, showSourcesDrawer, stepState, storySteps.length]);
 
   const selectedState = selectedStateCode ? dataset.states[selectedStateCode] ?? null : null;
 
@@ -193,7 +213,10 @@ export const App: React.FC = () => {
   }, []);
 
   return (
-    <main className="fullscreen-stage" aria-label="Mapa 3D interactivo de seguridad vial">
+    <main
+      className={`fullscreen-stage view-${viewMode}`}
+      aria-label="Mapa 3D interactivo de seguridad vial"
+    >
       <USMap3D
         dataset={dataset}
         hubs={allHubs}
@@ -218,34 +241,48 @@ export const App: React.FC = () => {
         dataset={dataset}
         metric={metric}
         mode={mode}
+        viewMode={viewMode}
         activeStep={activeStep}
         showSourcesDrawer={showSourcesDrawer}
-        selectedState={selectedState}
-        selectedHub={selectedHub}
         tooltip={tooltip}
         selectedTooltip={selectedTooltip}
         showRoutes={showRoutes}
         showPoints={showPoints}
         onChangeMetric={setMetric}
+        onChangeViewMode={handleChangeViewMode}
         onToggleRoutes={() => setShowRoutes((v) => !v)}
         onTogglePoints={() => setShowPoints((v) => !v)}
         onOpenSources={() => setShowSourcesDrawer(true)}
         onCloseSources={() => setShowSourcesDrawer(false)}
         onSelectStep={activateStep}
-        onPrevState={() => stepState(-1)}
-        onNextState={() => stepState(1)}
-        onClearSelection={clearSelection}
       />
 
-      <ComparisonBlocks
-        dataset={dataset}
-        metric={metric}
-        mode={mode}
-        scenario={scenario}
-        selectedState={selectedState}
-        onSelectMode={setMode}
-        onChangeScenario={handleChangeScenario}
-      />
+      <div className="left-detail-stack" aria-label="Información y comparativa">
+        <LeftNarrativePanel
+          dataset={dataset}
+          metric={metric}
+          mode={mode}
+          viewMode={viewMode}
+          activeStep={activeStep}
+          selectedState={selectedState}
+          selectedHub={selectedHub}
+          onSelectStep={activateStep}
+          onPrevState={() => stepState(-1)}
+          onNextState={() => stepState(1)}
+          onClearSelection={clearSelection}
+        />
+
+        <ComparisonBlocks
+          dataset={dataset}
+          metric={metric}
+          mode={mode}
+          scenario={scenario}
+          viewMode={viewMode}
+          selectedState={selectedState}
+          onSelectMode={setMode}
+          onChangeScenario={handleChangeScenario}
+        />
+      </div>
     </main>
   );
 };

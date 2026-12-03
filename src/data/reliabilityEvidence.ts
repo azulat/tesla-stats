@@ -2,6 +2,7 @@ import type {
   AutopilotScenarioId,
   CityHub,
   CityHubCaseFact,
+  MapViewMode,
   MetricKey,
   PeriodId,
   SourceReference,
@@ -29,8 +30,8 @@ export const AUTOPILOT_SCENARIOS: Record<AutopilotScenarioId, AutopilotScenarioC
     fatalitiesPer100MKm: 0.32,
     scope: 'Tesla · Autopista',
     badge: null,
-    totalCrashesLabel: '3.432 (reportes autopista)',
-    totalFatalitiesLabel: '61 (reportes autopista)',
+    totalCrashesLabel: '3.432 choques',
+    totalFatalitiesLabel: '61 fallecidos',
   },
   city_robotaxi: {
     id: 'city_robotaxi',
@@ -38,10 +39,10 @@ export const AUTOPILOT_SCENARIOS: Record<AutopilotScenarioId, AutopilotScenarioC
     crashesPer100MKm: 1087,
     fatalitiesPer100MKm: 0,
     scope: 'Robotaxis · 2025–2026',
-    badge: '~4× más que humanos',
+    badge: '~4× más',
     badgeTone: 'fatality',
     totalCrashesLabel: '14–17 choques (1,3M km)',
-    totalFatalitiesLabel: '0 (piloto 25–26)',
+    totalFatalitiesLabel: '0 fallecidos',
   },
 };
 
@@ -52,9 +53,9 @@ export const NHTSA_EA22002 = {
   discarded: 489,
   analyzed: 467,
   patterns: [
-    { label: 'No frenó a tiempo ante un obstáculo', count: 211 },
-    { label: 'Perdió control en pavimento mojado', count: 145 },
-    { label: 'Se desconectó sin que el conductor lo notara', count: 111 },
+    { label: 'No frenó ante obstáculo', count: 211 },
+    { label: 'Pavimento mojado', count: 145 },
+    { label: 'Se desconectó sin aviso', count: 111 },
   ],
   fatalCrashes: 13,
   fatalities: 14,
@@ -177,6 +178,8 @@ export interface StoryCompareColumn {
   title: string;
   badge: string;
   tone: 'autopilot' | 'fatality';
+  heroValue?: string;
+  heroLabel?: string;
   bullets: string[];
 }
 
@@ -186,6 +189,8 @@ export interface StoryStep {
   qualityTag: string;
   title: string;
   lead: string;
+  heroStat?: StoryStat;
+  compareStat?: StoryStat;
   stats: StoryStat[];
   compareColumns?: {
     left: StoryCompareColumn;
@@ -205,7 +210,116 @@ export interface StoryStep {
   showPoints: boolean;
 }
 
-export const STORY_STEPS: StoryStep[] = [
+export const STORY_STEPS_SUMMARY: StoryStep[] = [
+  {
+    id: 1,
+    navLabel: '1. El problema',
+    qualityTag: 'Línea base humana',
+    title: '¿Qué tan peligroso es manejar hoy?',
+    lead: '',
+    heroStat: {
+      value: '42.939',
+      label: 'Muertes viales en EE. UU. (2021)',
+      accent: 'fatality',
+    },
+    stats: [
+      { value: '1,37 / 100M mi', label: 'Tasa mortal humana (referencia base)' },
+      { value: '1 de cada 3', label: 'Involucró alcohol · >12.000 por velocidad' },
+    ],
+    takeaway: 'Un sistema autónomo debe superar el estándar humano.',
+    mode: 'manual',
+    metric: 'fatalities',
+    scenario: 'highway',
+    period: '2021-2025',
+    systemFilter: 'all',
+    selectedState: null,
+    selectedHubId: null,
+    showRoutes: false,
+    showPoints: false,
+  },
+  {
+    id: 2,
+    navLabel: '2. Autopista vs. Ciudad',
+    qualityTag: 'Autopista vs. ciudad',
+    title: 'En ciudad choca ~4× más que un humano',
+    lead: '',
+    heroStat: {
+      value: '1 cada 92.000 km',
+      label: 'Robotaxis urbanos · 14–17 choques en 1,3M km',
+      accent: 'fatality',
+    },
+    stats: [
+      {
+        value: '1 cada 369.000 km',
+        label: 'Referencia humano (estándar Tesla)',
+        accent: 'autopilot',
+      },
+    ],
+    takeaway: 'Rendir bien en autopista no garantiza seguridad en ciudad.',
+    mode: 'autopilot',
+    metric: 'crashes',
+    scenario: 'city_robotaxi',
+    period: '2023-2026',
+    systemFilter: 'ADS',
+    selectedState: null,
+    selectedHubId: null,
+    showRoutes: false,
+    showPoints: true,
+  },
+  {
+    id: 3,
+    navLabel: '3. Por qué fallan',
+    qualityTag: 'Fallas repetidas',
+    title: '467 choques investigados con Autopilot',
+    lead: '',
+    heroStat: {
+      value: '467 choques',
+      label: '13 fatales · 2,03M autos a revisión (NHTSA)',
+      accent: 'fatality',
+    },
+    stats: [],
+    showFailureBars: true,
+    failureFootnote: ['+20 choques tras actualización OTA'],
+    takeaway: 'Actualizar el software no alcanza sin limitar dónde opera.',
+    mode: 'autopilot',
+    metric: 'crashes',
+    scenario: 'highway',
+    period: '2021-2025',
+    systemFilter: 'ADAS',
+    selectedState: null,
+    selectedHubId: null,
+    showRoutes: true,
+    showPoints: true,
+  },
+  {
+    id: 4,
+    navLabel: '4. Caso Key Largo',
+    qualityTag: 'Falta de límites',
+    title: 'Condena por no bloquear uso fuera de autopista',
+    lead: '',
+    heroStat: {
+      value: 'USD 243 M',
+      label: 'Condena ratificada a Tesla (feb. 2026)',
+      accent: 'fatality',
+    },
+    stats: [
+      { value: 'USD 42,6 M', label: 'Indemnización (33% responsabilidad Tesla)' },
+      { value: 'USD 200 M', label: 'Multa punitiva', accent: 'fatality' },
+    ],
+    takeaway: 'Circuló a 100 km/h fuera de autopista sin bloqueo.',
+    mode: 'autopilot',
+    metric: 'fatalities',
+    scenario: 'highway',
+    period: '2019',
+    systemFilter: 'all',
+    selectedState: 'FL',
+    selectedHubId: 'key-largo',
+    showRoutes: true,
+    showPoints: true,
+  },
+];
+
+export const STORY_STEPS_DETAILED: StoryStep[] = [
   {
     id: 1,
     navLabel: '1. El problema',
@@ -295,6 +409,7 @@ export const STORY_STEPS: StoryStep[] = [
     showRoutes: true,
     showPoints: true,
   },
+  /*
   {
     id: 5,
     navLabel: '5. Waymo vs. Tesla',
@@ -335,4 +450,11 @@ export const STORY_STEPS: StoryStep[] = [
     showRoutes: false,
     showPoints: true,
   },
+  */
 ];
+
+export const STORY_STEPS: StoryStep[] = STORY_STEPS_SUMMARY;
+
+export function getStorySteps(viewMode: MapViewMode): StoryStep[] {
+  return viewMode === 'detailed' ? STORY_STEPS_DETAILED : STORY_STEPS_SUMMARY;
+}

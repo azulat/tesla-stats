@@ -44,10 +44,12 @@ export function getCameraTargetForState(
   const isSmallEast = ['NY', 'NJ', 'CT', 'MA', 'RI', 'DE', 'MD', 'DC'].includes(stateCode);
   const isSouthwest = ['NV', 'AZ'].includes(stateCode);
 
+  const xShift = -1.35;
+
   if (isSouthwest) {
     return {
-      position: [wx - 3.4, 6.2, wz + 7.4],
-      target: [wx, 0.28, wz],
+      position: [wx - 3.4 + xShift, 6.2, wz + 7.4],
+      target: [wx + xShift, 0.28, wz],
     };
   }
 
@@ -56,7 +58,7 @@ export function getCameraTargetForState(
   const offsetX = isWest ? -3.8 : isEast ? 3.8 : wx * -0.35;
 
   return {
-    position: [wx + offsetX, distY, wz + offsetZ],
-    target: [wx, 0.28, wz],
+    position: [wx + offsetX + xShift, distY, wz + offsetZ],
+    target: [wx + xShift, 0.28, wz],
   };
 }

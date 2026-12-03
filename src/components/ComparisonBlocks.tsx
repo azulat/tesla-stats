@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import type {
   AutopilotScenarioId,
+  MapViewMode,
   MetricKey,
   SafetyDataset,
   StateMetrics,
@@ -10,58 +11,15 @@ import { AUTOPILOT_SCENARIOS } from '../data/reliabilityEvidence';
 import { formatNumber, formatPerMillionKmValue } from '../utils/formatters';
 import { CarModel3D } from './cars/CarModel3D';
 
-const STAGE_COLLAPSE_MS = 340;
 const SCENARIO_ORDER: AutopilotScenarioId[] = ['highway', 'city_robotaxi'];
 const US_AVG_DEATHS_PER_100K = 11.5;
-
-interface CollapsibleCarStageProps {
-  type: TransportMode;
-  isActive: boolean;
-}
-
-const CollapsibleCarStage: React.FC<CollapsibleCarStageProps> = ({ type, isActive }) => {
-  const [shouldRender, setShouldRender] = useState(isActive);
-  const [isOpen, setIsOpen] = useState(isActive);
-
-  useEffect(() => {
-    if (isActive) {
-      setShouldRender(true);
-      let raf2 = 0;
-      const raf1 = requestAnimationFrame(() => {
-        raf2 = requestAnimationFrame(() => {
-          setIsOpen(true);
-        });
-      });
-      return () => {
-        cancelAnimationFrame(raf1);
-        cancelAnimationFrame(raf2);
-      };
-    }
-
-    setIsOpen(false);
-    const timer = window.setTimeout(() => {
-      setShouldRender(false);
-    }, STAGE_COLLAPSE_MS);
-    return () => window.clearTimeout(timer);
-  }, [isActive]);
-
-  return (
-    <div
-      className={`car-stage-collapse ${isOpen ? 'is-open' : ''}`}
-      aria-hidden={!isActive}
-    >
-      <div className="car-stage-collapse-inner">
-        {shouldRender && <CarModel3D type={type} isExiting={!isActive} />}
-      </div>
-    </div>
-  );
-};
 
 interface ComparisonBlocksProps {
   dataset: SafetyDataset;
   metric: MetricKey;
   mode: TransportMode;
   scenario: AutopilotScenarioId;
+  viewMode: MapViewMode;
   selectedState: StateMetrics | null;
   onSelectMode: (m: TransportMode) => void;
   onChangeScenario: (s: AutopilotScenarioId) => void;
@@ -72,6 +30,7 @@ export const ComparisonBlocks: React.FC<ComparisonBlocksProps> = ({
   metric,
   mode,
   scenario,
+  viewMode,
   selectedState,
   onSelectMode,
   onChangeScenario,
@@ -289,106 +248,103 @@ export const ComparisonBlocks: React.FC<ComparisonBlocksProps> = ({
     manualTotalFatalities,
   ]);
 
+  const headerMeta = selectedState
+    ? selectedState.name
+    : metric === 'crashes'
+    ? 'Choques / M km'
+    : 'Fallecidos / M km';
+
   return (
-    <aside className="right-cards-stack" aria-label="Comparativa por tipo de vehículo">
-      {cards.map((card) => {
-        const isActive = mode === card.key;
-        return (
-          <article
-            key={card.key}
-            className={`car-card mode-${card.key} ${isActive ? 'is-active' : ''}`}
-            onClick={() => onSelectMode(card.key)}
+    <section
+      className="comparison-card is-fixed-card"
+      aria-label="Comparativa por tipo de vehículo"
+    >
+      <div className="comparison-card-head">
+        <span className="comparison-card-unit mono">{headerMeta}</span>
+
+        {!selectedState && (
+          <div
+            className="odd-scenario-switch two-cols is-inline"
+            role="group"
+            aria-label="Escenario de manejo"
           >
-            <div className="car-card-top">
-              <span className={`car-card-name mode-${card.key}`}>
-                <span className={`dot dot-${card.key}`} />
-                {card.label}
-              </span>
-              <span className="car-card-scope">{card.scope}</span>
-            </div>
+            {SCENARIO_ORDER.map((id) => {
+              const cfg = AUTOPILOT_SCENARIOS[id];
+              const active = scenario === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className={`odd-scenario-btn ${active ? 'active' : ''} ${
+                    id === 'city_robotaxi' && active ? 'is-alert' : ''
+                  }`}
+                  onClick={() => {
+                    onChangeScenario(id);
+                    if (mode !== 'autopilot') onSelectMode('autopilot');
+                  }}
+                >
+                  {cfg.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
-            {card.key === 'autopilot' && !selectedState && (
-              <div
-                className="odd-scenario-switch two-cols"
-                role="group"
-                aria-label="Escenario de manejo"
-                onClick={(e) => e.stopPropagation()}
-              >
-                {SCENARIO_ORDER.map((id) => {
-                  const cfg = AUTOPILOT_SCENARIOS[id];
-                  const active = scenario === id;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      className={`odd-scenario-btn ${active ? 'active' : ''} ${
-                        id === 'city_robotaxi' && active ? 'is-alert' : ''
-                      }`}
-                      onClick={() => {
-                        onChangeScenario(id);
-                        if (mode !== 'autopilot') onSelectMode('autopilot');
-                      }}
-                    >
-                      {cfg.label}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            <CollapsibleCarStage type={card.key} isActive={isActive} />
-
-            <div className="dual-bars">
-              <div className="dual-bar-item is-focused">
-                <div className="dual-bar-head">
-                  <span className="dual-bar-label">
-                    {card.barLabel}
-                    {card.badge && (
-                      <span className={`scenario-badge tone-${card.badgeTone}`}>
-                        {card.badge}
-                      </span>
-                    )}
-                  </span>
-                  <span className="dual-bar-val mono" style={{ color: card.barColor }}>
-                    {card.barValue}
-                  </span>
-                </div>
-                <div className="bar-track" aria-hidden="true">
-                  <div
-                    className={`bar-fill ${card.barFillClass}`}
-                    style={{ width: `${card.barPct}%` }}
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="card-source-caption">{card.sourceCaption}</div>
-
-            <div
-              className={`card-totals-collapse ${isActive ? 'is-open' : ''}`}
-              aria-hidden={!isActive}
+      <div className="comparison-grid">
+        {cards.map((card) => {
+          const isActive = mode === card.key;
+          return (
+            <article
+              key={card.key}
+              className={`comparison-tile mode-${card.key} ${isActive ? 'is-active' : ''}`}
+              onClick={() => onSelectMode(card.key)}
             >
-              <div className="card-totals-collapse-inner">
-                <div className="card-totals">
-                  <div className="card-total-box">
-                    <span>{card.totalLabel}</span>
-                    <strong
-                      className="mono"
-                      style={
-                        metric === 'fatalities'
-                          ? { color: 'var(--fatality)' }
-                          : undefined
-                      }
-                    >
-                      {card.totalValue}
-                    </strong>
-                  </div>
-                </div>
+              <div className="comparison-tile-head">
+                <span className={`comparison-row-name mode-${card.key}`}>
+                  <span className={`dot dot-${card.key}`} />
+                  {card.label}
+                </span>
+                {viewMode === 'detailed' && (
+                  <span className="comparison-tile-scope">{card.scope}</span>
+                )}
               </div>
-            </div>
-          </article>
-        );
-      })}
-    </aside>
+
+              <CarModel3D type={card.key} isExiting={false} />
+
+              <div className="comparison-tile-kpi">
+                <strong className="comparison-kpi-val mono" style={{ color: card.barColor }}>
+                  {card.barValue}
+                </strong>
+                {card.badge && (
+                  <span className={`scenario-badge tone-${card.badgeTone}`}>
+                    {card.badge}
+                  </span>
+                )}
+              </div>
+
+              <div className="bar-track" aria-hidden="true">
+                <div
+                  className={`bar-fill ${card.barFillClass}`}
+                  style={{ width: `${card.barPct}%` }}
+                />
+              </div>
+
+              {viewMode === 'detailed' ? (
+                <>
+                  <div className="comparison-tile-detail-foot">
+                    <span>{card.totalLabel}</span>
+                    <strong className="mono">{card.totalValue}</strong>
+                  </div>
+                  <div className="comparison-tile-source">{card.sourceCaption}</div>
+                </>
+              ) : (
+                <div className="comparison-tile-foot mono">{card.totalValue}</div>
+              )}
+            </article>
+          );
+        })}
+      </div>
+    </section>
   );
 };
