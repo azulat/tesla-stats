@@ -176,6 +176,7 @@ export const App: React.FC = () => {
   }, [activateStep, activeStep, clearSelection, showSourcesDrawer, stepState, storySteps.length]);
 
   const selectedState = selectedStateCode ? dataset.states[selectedStateCode] ?? null : null;
+  const hideComparisonCard = activeStep === 3 || activeStep === 4;
 
   const handleSelectState = (code: string | null) => {
     setActiveStep(null);
@@ -257,7 +258,10 @@ export const App: React.FC = () => {
         onSelectStep={activateStep}
       />
 
-      <div className="left-detail-stack" aria-label="Información y comparativa">
+      <div
+        className={`left-detail-stack ${hideComparisonCard ? 'is-centered-single' : ''}`}
+        aria-label="Información y comparativa"
+      >
         <LeftNarrativePanel
           dataset={dataset}
           metric={metric}
@@ -272,16 +276,18 @@ export const App: React.FC = () => {
           onClearSelection={clearSelection}
         />
 
-        <ComparisonBlocks
-          dataset={dataset}
-          metric={metric}
-          mode={mode}
-          scenario={scenario}
-          viewMode={viewMode}
-          selectedState={selectedState}
-          onSelectMode={setMode}
-          onChangeScenario={handleChangeScenario}
-        />
+        {!hideComparisonCard && (
+          <ComparisonBlocks
+            dataset={dataset}
+            metric={metric}
+            mode={mode}
+            scenario={scenario}
+            viewMode={viewMode}
+            selectedState={selectedState}
+            onSelectMode={setMode}
+            onChangeScenario={handleChangeScenario}
+          />
+        )}
       </div>
     </main>
   );
